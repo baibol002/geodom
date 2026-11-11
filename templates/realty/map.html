@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Карта{% endblock %}
+{% block body %}
+<div class="map-layout">
+  <aside class="map-side">
+    {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    <h1>{{ data.on_map|num }} {{ data.on_map_word }}{% if data.base.deal == "sale" %} на продажу{% else %} в аренду{% endif %}</h1>
+    <p class="side-lede">Бишкек. Цены предложения, а не сделок.</p>
+    <div class="base-count">
+      <a href="?deal=sale"{% if f.deal == "sale" %} class="on"{% endif %}>Продажа: {{ data.base.sale|num }}</a>
+      <a href="?deal=rent"{% if f.deal == "rent" %} class="on"{% endif %}>Аренда: {{ data.base.rent|num }}</a>
+      {% if data.base.duplicates %}<span title="Те же квартиры, выложенные повторно: на карте показано одно объявление">Повторы скрыты: {{ data.base.duplicates|num }}</span>{% endif %}
+    </div>
+    <form method="get" action="{% url 'map' %}">
+      {% include "realty/filter_fields.html" %}
+      <div class="field"><span>Показывать</span>
+        <div class="checks">{% for v, l in modes %}<label><input type="radio" name="mode" value="{{ v }}"{% if v == data.mode %} checked{% endif %}> {{ l }}</label>{% endfor %}</div>
+      </div>
+      <label class="field">Размер сот
+        <select name="res">{% for v, l in resolutions %}<option value="{{ v }}"{% if v == data.res %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </label>
+      {% if data.has_estimates %}
+      <label class="field">Цвет точек
+        <select name="color">
+          <option value="precision"{% if data.color == "precision" %} selected{% endif %}>По точности адреса</option>
+          <option value="value"{% if data.color == "value" %} selected{% endif %}>По выгодности: цена против оценки</option>
+        </select>
+      </label>
+      {% endif %}
+      {% if f.district %}<input type="hidden" name="district" value="{{ f.district }}">{% endif %}
+      <input type="hidden" name="view" id="map-view" value="{{ view_value }}">
+      <p class="side-actions"><button class="btn btn-main">Показать</button> <a href="{% url 'map' %}">Сбросить</a></p>
+    </form>
+
+    {% if not data.on_map and not data.notes %}<p class="notice">По этим условиям на карте ничего нет. Ослабьте условия или сбросьте фильтр.</p>{% endif %}
+    {% if f.district %}<p class="side-note">Показан только район {{ f.district }}. <a href="?{{ without_district }}">Весь город</a></p>{% endif %}
+    {% for note in data.notes %}<p class="side-note">{{ note }}</p>{% endfor %}
+
+    <p class="side-link"><a href="{% url 'listings' %}?{{ query }}">Те же объявления списком</a></p>
+    {% include "realty/save_search.html" %}
+  </aside>
+  <div class="map-box"><div id="map" class="map"></div></div>
+  {% if data.hex_legend or data.point_legend %}
+  <div class="map-float">
+    {% if data.hex_legend %}
+    <div class="legend">
+      <b>Цена за м², {{ data.unit }}</b>
+      <div class="scale-hint">от дешёвого к дорогому</div>
+      {% for r in data.hex_legend %}<div class="legend-row"><span class="swatch" style="background:{{ r.color }}"></span>{{ r.label }}</div>{% endfor %}
+      {% if data.few_cells %}<div class="legend-row"><span class="swatch" style="background:{{ data.few_color }};opacity:.45"></span>бледная: мало данных</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if data.point_legend %}
+    <div class="legend">
+      <b>Точки: {% if data.color == "value" %}цена против оценки модели{% else %}точность адреса{% endif %}</b>
+      {% for r in data.point_legend %}<div class="legend-row"><span class="dot" style="background:{{ r.color }}"></span>{{ r.label }}<span class="legend-n">{{ r.count|num }}</span></div>{% endfor %}
+      {% if data.color == "value" %}<small>оценка модели, не гарантия цены</small>{% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if data.hexes %}{{ data.hexes|json_script:"map-hexes" }}{% endif %}
+{% if data.points %}{{ data.points|json_script:"map-points" }}{% endif %}
+{% include "includes/map.html" with map_id="map" hexes="map-hexes" points="map-points" view="map-view" %}
+{% endblock %}

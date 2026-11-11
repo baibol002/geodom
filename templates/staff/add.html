@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Новое объявление{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Новое объявление</h1>
+  <p class="lede">Нужны улица и номер дома. Поставьте точку на карте; если её нет, координаты найдём по адресу.</p>
+</div>
+<p class="crumbs"><a href="{% url 'staff' %}">Управление</a></p>
+<section class="block">
+<div class="estimate-layout">
+  <form method="post" class="estimate-form">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="notice notice-warn wide"><b>Объявление не принято.</b> {{ form.non_field_errors.0 }}</div>{% endif %}
+    {% for field in form.visible_fields %}
+    <label class="field{% if field.name == 'description' %} wide{% endif %}">{{ field.label }}{{ field }}{% if field.errors %}<span class="bad">{{ field.errors.0 }}</span>{% endif %}</label>
+    {% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    <p class="wide"><button class="btn btn-main">Сохранить объявление</button></p>
+  </form>
+  <div class="map-inline" id="pick-map"></div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}{% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}{% endblock %}

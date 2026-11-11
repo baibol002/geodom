@@ -1,0 +1,8 @@
+{# График витрины. c: title, svg, source, table, note, preliminary; what, how, why: текст блока «что, как, зачем». #}
+{% if c.preliminary %}<p class="notice notice-warn">Предварительно: ряд восстановлен по датам публикации ещё активных объявлений, есть смещение выживших. Проданные и снятые объявления прошлых месяцев в него не попали.</p>{% endif %}
+<div class="chart-row"><div class="chart-main">
+{% include "includes/chart.html" with title=c.title svg=c.svg source=c.source asof=asof columns=c.table.titles rows=c.table.twin csv=c.table.csv_url %}
+{% if c.note %}<p class="note">{{ c.note }}</p>{% endif %}
+</div>
+{% include "includes/explain.html" with what=what how=how why=why %}
+</div>

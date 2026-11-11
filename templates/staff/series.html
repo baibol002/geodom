@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Материалы и ставки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Материалы и ставки</h1>
+  <p class="lede">Этих рядов нет в открытом автоматическом доступе, их берут из отчётов Нацстаткома и Нацбанка. Загрузите таблицы, и экран «Стоимость строительства» заработает.</p>
+</div>
+<p class="crumbs"><a href="{% url 'staff' %}">Управление</a></p>
+<div class="columns">
+  <section class="block">
+    <h2>Цены на материалы</h2>
+    <p>Сейчас строк: {{ materials|num }}. Для графиков и сравнения с ценой жилья нужно хотя бы 12 месяцев.</p>
+    <form method="post" enctype="multipart/form-data" class="actions">{% csrf_token %}
+      <input type="hidden" name="kind" value="materials">
+      <input type="file" name="file" accept=".csv,text/csv" aria-label="Файл с ценами на материалы">
+      <button class="btn btn-main">Загрузить</button>
+    </form>
+    <p class="note">Столбцы через запятую: date, material, price_kgs, unit, source. Дата вида 2026-10-01, цена в сомах. Материалы: {{ material_codes|join:", " }}.</p>
+  </section>
+  <section class="block">
+    <h2>Ставки</h2>
+    <p>Учётная ставка Нацбанка и средняя ставка по ипотеке, по месяцам.</p>
+    <form method="post" enctype="multipart/form-data" class="actions">{% csrf_token %}
+      <input type="hidden" name="kind" value="rates">
+      <input type="file" name="file" accept=".csv,text/csv" aria-label="Файл со ставками">
+      <button class="btn btn-main">Загрузить</button>
+    </form>
+    <p class="note">Столбцы через запятую: date, policy_rate, mortgage_rate. Ставку, которой нет, оставьте пустой.</p>
+  </section>
+</div>
+{% endblock %}

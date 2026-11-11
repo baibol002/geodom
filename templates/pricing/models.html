@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Модели{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Насколько точны модели оценки и прогноза</h1>
+  <p class="lede">Каждая модель сравнивается с простой базовой на данных, которых не видела при обучении. Цифры ниже измерены, а не заданы вручную.</p>
+</div>
+
+{% if drift.state == "drift" %}<p class="notice notice-warn">На дату {{ drift.date }} цены и площади заметно сместились относительно прошлого периода: модель могла устареть, её стоит переобучить.</p>
+{% elif drift.state == "few" %}<p class="notice">Дрейф данных не проверен: для сравнения двух периодов пока мало объявлений.</p>
+{% elif drift.state == "none" %}<p class="notice">Отчёта о качестве данных ещё нет, поэтому дрейф не проверялся.</p>{% endif %}
+
+{% if user.is_staff %}
+<form method="post" action="{% url 'models' %}" class="actions">
+  {% csrf_token %}
+  <button class="btn btn-main"{% if running %} disabled{% endif %}>Переобучить</button>
+  {% if run %}<span class="note">Последний ручной запуск {{ run.started_at|date:"d.m.Y H:i" }}: {{ run_status }}.{% if run.message %} {{ run.message|truncatechars:200 }}{% endif %}</span>{% endif %}
+</form>
+{% endif %}
+
+{% if not versions %}<p class="notice">Модели ещё не обучались.</p>{% endif %}
+
+{% for b in valuation %}
+<section class="block">
+  {% if b.skipped %}
+  <h2>Оценка объекта, {{ b.deal|lower }}: модель не обучалась</h2>
+  <p class="notice">{{ b.skipped }}</p>
+  {% else %}
+  <h2>Оценка объекта, {{ b.deal|lower }}: ошибка {{ b.light.mape|num:1 }}% против {{ b.base.mape|num:1 }}% у базовой</h2>
+  <p class="note">Версия {{ b.v.version }}, статус: {{ b.v.get_status_display|lower }}, обучена {{ b.v.trained_at|date:"d.m.Y H:i" }}, данные: {{ b.v.data_version }}. Проверка: объявления с {{ b.metrics.test_from }} по {{ b.metrics.test_to }}, в обучении {{ b.metrics.n_train }}, в проверке {{ b.metrics.n_test }}. Цены здесь и ниже: цены предложения, оценка модели, не гарантия цены.</p>
+  {% if b.v.notes %}<p class="note">{{ b.v.notes }}</p>{% endif %}
+  <div class="figures">
+    <div class="figure"><span class="k">MAPE LightGBM</span><span class="v">{{ b.light.mape|num:1 }}%</span><span class="n">лучше базовой на {{ b.gain|num:0 }}%</span></div>
+    <div class="figure"><span class="k">R²</span><span class="v">{{ b.light.r2|num:2 }}</span><span class="n">доля объяснённого разброса цены</span></div>
+    <div class="figure"><span class="k">Покрытие интервала</span><span class="v">{{ b.light.coverage|num:1 }}%</span><span class="n">цель 80%</span></div>
+    {% if b.flat and b.v.deal_type == "sale" %}<div class="figure"><span class="k">MAPE продажа квартир</span><span class="v">{{ b.flat.mape|num:1 }}%</span><span class="n">цель {{ b.target|num }}%{% if b.flat.mape <= b.target %}, достигнута{% else %}, не достигнута{% endif %}</span></div>{% endif %}
+  </div>
+
+  <h3 class="sub">Базовая против алгоритмов</h3>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Алгоритм</th><th class="num">MAE, {{ b.unit }}</th><th class="num">MAPE, %</th><th class="num">R²</th><th class="num">Покрытие, %</th><th class="num">Строк</th></tr></thead>
+    <tbody>{% for r in b.algorithms %}<tr><td>{{ r.name }}</td><td class="num">{{ r.mae|num:1 }}</td><td class="num">{{ r.mape|num:2 }}</td><td class="num">{{ r.r2|num:3 }}</td><td class="num">{{ r.coverage|num:1 }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody>
+    <tbody class="subhead"><tr><th colspan="6">Только квартиры</th></tr></tbody>
+    <tbody>{% for r in b.apartments %}<tr><td>{{ r.name }}</td><td class="num">{{ r.mae|num:1 }}</td><td class="num">{{ r.mape|num:2 }}</td><td class="num">{{ r.r2|num:3 }}</td><td class="num">{{ r.coverage|num:1 }}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <div class="columns">
+    <div>
+      {% include "includes/chart.html" with title=b.importance_title svg=b.importance_svg source="средний модуль вклада SHAP на всех объявлениях" columns=importance_columns rows=b.importance_rows %}
+      {% include "includes/explain.html" with what="Какие признаки сильнее всего двигают оценку, в процентах от суммы вкладов." how="Для каждого объявления LightGBM раскладывает оценку на вклады признаков, вклады усредняются по модулю." why="Проверка здравого смысла: на первых местах должны быть ремонт, место и площадь, а не случайные поля." %}
+    </div>
+    <div>
+      {% include "includes/chart.html" with title="Чем ближе точки к линии, тем точнее оценка" svg=b.scatter_svg source="отложенные объявления, по горизонтали цена, по вертикали оценка" columns=scatter_columns rows=b.scatter_rows %}
+      {% include "includes/explain.html" with what="Каждая точка: объявление из проверки. По горизонтали его цена за м², по вертикали оценка модели." how="Модель обучена только на более ранних объявлениях; линия показывает полное совпадение." why="Видно, где модель ошибается сильнее всего, например на дорогих объектах." %}
+    </div>
+  </div>
+
+  <h3 class="sub">Деление по времени и случайное</h3>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Алгоритм</th><th class="num">MAPE, по времени</th><th class="num">MAPE, случайное</th><th class="num">R², по времени</th><th class="num">R², случайное</th></tr></thead>
+    <tbody>{% for r in b.algorithms %}{% with other=b.random|slice:":3" %}{% for q in other %}{% if q.name == r.name %}<tr><td>{{ r.name }}</td><td class="num">{{ r.mape|num:2 }}</td><td class="num">{{ q.mape|num:2 }}</td><td class="num">{{ r.r2|num:3 }}</td><td class="num">{{ q.r2|num:3 }}</td></tr>{% endif %}{% endfor %}{% endwith %}{% endfor %}</tbody>
+  </table></div>
+  <p class="note">{{ b.note }}</p>
+
+  <h3 class="sub">Проверка здравого смысла и внешние ряды</h3>
+  <ul class="findings">
+    <li>При росте площади общая цена не падает у {{ b.sanity.area_share|num:1 }}% из {{ b.sanity.n }} проверенных объектов.</li>
+    <li>Ближе к центру цена за м² не ниже у {{ b.sanity.center_share|num:1 }}% объектов: это следует из монотонного ограничения по расстоянию до центра, район и цены соседних сот при проверке не менялись. С широтой и долготой отдельными признаками доля была бы {{ b.latlng.center_share|num:1 }}%, а MAPE {{ b.latlng.mape|num:2 }}%, поэтому они в модель не входят.</li>
+    <li>Курс и ставки: {{ b.external.macro.reason }}{% if b.external.macro.holdout_mape_with %} (MAPE {{ b.external.macro.holdout_mape_with|num:2 }}% с ними и {{ b.external.macro.holdout_mape_without|num:2 }}% без них){% endif %}.</li>
+    <li>Стройматериалы: {{ b.external.materials.reason }}{% if b.external.materials.holdout_mape_with %} (MAPE {{ b.external.materials.holdout_mape_with|num:2 }}% с ними и {{ b.external.materials.holdout_mape_without|num:2 }}% без них){% endif %}.</li>
+  </ul>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% for b in forecasts %}
+<section class="block">
+  {% if b.skipped %}
+  <h2>Прогноз, {{ b.deal|lower }}: не опубликован</h2>
+  <p class="notice">{{ b.skipped }}</p>
+  {% else %}
+  <h2>Прогноз, {{ b.deal|lower }}: {% if b.gain is not None %}на 3 месяца {% if b.gain > 0 %}лучше наивного на {{ b.gain|num:1 }}%{% else %}наивный не обойдён{% endif %}{% else %}проверка невозможна, истории мало{% endif %}</h2>
+  <p class="note">Версия {{ b.v.version }}, статус: {{ b.v.get_status_display|lower }}, алгоритм для города: {{ b.v.algorithm }}, история {{ b.months }} мес., ряд: {% if b.basis == "snapshot" %}по снимкам{% else %}по датам публикации, предварительный{% endif %}. Точек проверки на 3 месяца: {{ b.points }}. Цель: на {{ b.target|num }}% лучше наивного.</p>
+  {% if b.v.notes %}<p class="note">{{ b.v.notes }}</p>{% endif %}
+  {% if b.rating %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Алгоритм, город</th><th class="num">sMAPE, 1 мес.</th><th class="num">sMAPE, 3 мес.</th><th class="num">sMAPE, 6 мес.</th><th class="num">MASE</th><th class="num">Покрытие, %</th><th class="num">Точек</th></tr></thead>
+    <tbody>{% for r in b.rating %}<tr{% if r.picked %} class="picked"{% endif %}><td>{{ r.name }}{% if r.picked %} (выбран){% endif %}</td><td class="num">{{ r.h1|num:2 }}</td><td class="num">{{ r.h3|num:2 }}</td><td class="num">{{ r.h6|num:2 }}</td><td class="num">{{ r.mase|num:2 }}</td><td class="num">{{ r.coverage|num:1 }}</td><td class="num">{{ r.n|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  <p class="note"><a href="{% url 'forecast' %}?deal={{ b.v.deal_type }}">Страница прогноза</a></p>
+  {% endif %}
+</section>
+{% endfor %}
+
+{% if versions %}
+<section class="block">
+  <h2>Все версии</h2>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Версия</th><th>Вид</th><th>Сделка</th><th>Алгоритм</th><th>Статус</th><th>Обучена</th><th>Данные</th></tr></thead>
+    <tbody>{% for v in versions %}<tr><td>{{ v.version }}</td><td>{{ v.get_kind_display }}</td><td>{% if v.deal_type == "sale" %}продажа{% elif v.deal_type == "rent" %}аренда{% else %}—{% endif %}</td><td>{{ v.algorithm }}</td><td>{{ v.get_status_display }}</td><td>{{ v.trained_at|date:"d.m.Y H:i" }}</td><td>{{ v.data_version }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "includes/explain.html" with what="Все обученные версии и какая из них сейчас рабочая." how="Новая версия становится рабочей, если её ошибка на отложенных данных не хуже текущей более чем на 2% и ниже, чем у базовой или наивной модели. Параметры и метрики пишутся и в MLflow." why="Модель заменяется только тогда, когда это не ухудшает результат, а ход обучения можно проверить." %}
+</section>
+{% endif %}
+{% endblock %}

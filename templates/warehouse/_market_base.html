@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% block screen_title %}Рынок{% endblock %}{% endblock %}
+{% block content %}
+<nav class="tabs">{% for name, label in tabs %}<a href="{% url name %}?deal={{ f.deal }}{% if f.ptype != 'all' %}&amp;ptype={{ f.ptype }}{% endif %}"{% if name == tab %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<div class="page-head">
+  <h1>{% block heading %}Рынок{% endblock %}</h1>
+  <p class="lede">{% block lede %}{% endblock %}</p>
+</div>
+<form class="filters" method="get">
+  <label class="field">Сделка
+    <select name="deal">{% for code, label in f.deals %}<option value="{{ code }}"{% if code == f.deal %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  {% if f.key %}
+  <label class="field">Тип
+    <select name="ptype">{% for code, label in f.types %}<option value="{{ code }}"{% if code == f.ptype %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  {% if f.show_date %}
+  <label class="field">Период: снимок на дату
+    <select name="on">{% for d in f.dates %}<option value="{{ d|date:'Y-m-d' }}"{% if d == f.day %} selected{% endif %}>{{ d|date:"d.m.Y" }}</option>{% endfor %}</select>
+  </label>
+  {% endif %}
+  {% if f.show_period %}
+  <label class="field">Период ряда
+    <select name="period">{% for code, label in f.periods %}<option value="{{ code }}"{% if code == f.period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  {% endif %}
+  {% endif %}
+  {% block extra_filters %}{% endblock %}
+  <button class="btn btn-main">Показать</button>
+  {% if f.key %}<span class="asof">данные на {{ f.day|date:"d.m.Y" }}{% if has_tables %} · <a href="{{ all_csv }}">Скачать CSV</a>{% endif %}</span>{% endif %}
+</form>
+{% if not f.key %}
+<p class="notice">Нет данных: экраны заполнятся, когда в базе появятся объявления.</p>
+{% else %}
+{% block screen %}{% endblock %}
+{% endif %}
+{% endblock %}

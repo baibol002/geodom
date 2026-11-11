@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Загрузка таблицы{% endblock %}
+{% block head %}{% if running %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Загрузить таблицу объявлений</h1>
+  <p class="lede">Заполните таблицу в Excel, сохраните как CSV и загрузите. Каждая строка пройдёт ту же проверку, что и объявление с сайта.</p>
+</div>
+<p class="crumbs"><a href="{% url 'staff' %}">Управление</a></p>
+<section class="block">
+  <form method="post" enctype="multipart/form-data" class="actions">{% csrf_token %}
+    <input type="file" name="file" accept=".csv,text/csv" aria-label="Файл CSV">
+    <button class="btn btn-main">Загрузить</button>
+    <a class="btn" href="{% url 'staff_template' %}">Скачать образец</a>
+  </form>
+  <p class="note">Обязательные столбцы: сделка, тип, улица, дом, цена, площадь. Остальные можно оставить пустыми. Все столбцы: {{ columns|join:", " }}.</p>
+  {% if running %}<p class="notice">Идёт загрузка, страница обновится сама.</p>{% elif last %}
+  <h3 class="sub">Последняя загрузка, {{ last.started_at|date:"d.m.Y H:i" }}</h3>
+  <p class="notice" style="white-space:pre-line">{{ last.message }}</p>
+  {% endif %}
+</section>
+{% endblock %}

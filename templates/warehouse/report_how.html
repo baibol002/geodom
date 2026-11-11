@@ -1,0 +1,83 @@
+{% extends "warehouse/_report.html" %}
+{% block lede %}Путь данных от источника до сайта, что где лежит и что реально работает в простом запуске.{% endblock %}
+{% block what %}<p>GeoDom: сайт о рынке недвижимости Бишкека на Django. Собирает объявления, очищает их, строит хранилище и витрины, обучает модели оценки и прогноза и показывает всё на карте, дашбордах и в чате. Единственный JavaScript: библиотека карты Leaflet; графики рисует сервер.</p>{% endblock %}
+{% block how %}
+<div class="flow table-wrap">
+<svg viewBox="0 0 940 372" role="img" aria-label="Схема пути данных: источники, приём, bronze, очистка, silver, витрины и рабочая база, модели, сайт">
+  <defs><marker id="flow-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z"/></marker></defs>
+  <g class="flow-box">
+    <rect x="2" y="2" width="168" height="84"/><rect x="194" y="2" width="168" height="84"/><rect x="386" y="2" width="168" height="84"/><rect x="578" y="2" width="168" height="84"/><rect x="770" y="2" width="168" height="84"/>
+    <rect x="386" y="144" width="168" height="84"/><rect x="578" y="144" width="168" height="84"/><rect x="770" y="144" width="168" height="84"/>
+    <rect x="386" y="286" width="168" height="84"/><rect x="578" y="286" width="168" height="84"/><rect x="770" y="286" width="168" height="84"/>
+    <rect class="dashed" x="2" y="144" width="360" height="226"/>
+  </g>
+  <g class="flow-text">
+    <text x="12" y="24"><tspan class="b">Источники</tspan><tspan x="12" dy="19">house.kg, lalafo.kg,</tspan><tspan x="12" dy="17">Нацбанк, ручные CSV</tspan></text>
+    <text x="204" y="24"><tspan class="b">Приём</tspan><tspan x="204" dy="19">ingest, external_data;</tspan><tspan x="204" dy="17">без изменений</tspan></text>
+    <text x="396" y="24"><tspan class="b">Bronze</tspan><tspan x="396" dy="19">сырые ответы, Parquet</tspan><tspan x="396" dy="17">по дате и источнику</tspan></text>
+    <text x="588" y="24"><tspan class="b">Очистка</tspan><tspan x="588" dy="19">clean: валидатор, адрес,</tspan><tspan x="588" dy="17">H3, дубликаты, выбросы</tspan></text>
+    <text x="780" y="24"><tspan class="b">Silver</tspan><tspan x="780" dy="19">чистые объявления</tspan><tspan x="780" dy="17">с флагами, Parquet</tspan></text>
+    <text x="396" y="166"><tspan class="b">Модели</tspan><tspan x="396" dy="19">train_models, forecast;</tspan><tspan x="396" dy="17">версии в ModelVersion</tspan></text>
+    <text x="588" y="166"><tspan class="b">Рабочая база</tspan><tspan x="588" dy="19">Property: объявления,</tspan><tspan x="588" dy="17">пропуски, очередь</tspan></text>
+    <text x="780" y="166"><tspan class="b">Gold: схема dwh</tspan><tspan x="780" dy="19">build_marts: факты,</tspan><tspan x="780" dy="17">измерения, витрины</tspan></text>
+    <text x="396" y="308"><tspan class="b">Сайт: модели и чат</tspan><tspan x="396" dy="19">оценка, прогноз,</tspan><tspan x="396" dy="17">страница моделей, чат</tspan></text>
+    <text x="588" y="308"><tspan class="b">Сайт: объявления</tspan><tspan x="588" dy="19">карта, список,</tspan><tspan x="588" dy="17">карточка, API</tspan></text>
+    <text x="780" y="308"><tspan class="b">Сайт: аналитика</tspan><tspan x="780" dy="19">дашборды, качество,</tspan><tspan x="780" dy="17">отчёты</tspan></text>
+    <text x="14" y="170"><tspan class="b">Запуск по расписанию</tspan><tspan x="14" dy="22">Планировщик выполняет</tspan><tspan x="14" dy="19">шаги по порядку. Повторный запуск за дату</tspan><tspan x="14" dy="19">перезаписывает результат, а не копит дубли.</tspan><tspan x="14" dy="19">Сбой шага останавливает только зависимые</tspan><tspan x="14" dy="19">шаги; сайт работает на прошлых данных.</tspan><tspan x="14" dy="28">Модели пишут оценки обратно в Property,</tspan><tspan x="14" dy="19">а прогноз в fact_forecast. Журнал: PipelineRun.</tspan></text>
+  </g>
+  <g class="flow-line">
+    <path d="M170 44h22"/><path d="M362 44h22"/><path d="M554 44h22"/><path d="M746 44h22"/>
+    <path d="M662 86v56"/><path d="M854 86v56"/><path d="M578 186h-22"/>
+    <path d="M470 228v56"/><path d="M662 228v56"/><path d="M854 228v56"/>
+  </g>
+</svg>
+</div>
+<p>Порядок шагов: {{ steps }}. Каждый следующий слой строится только из предыдущего, поэтому любую таблицу можно пересобрать из bronze без нового обращения к источникам.</p>
+<h3 class="sub">Зачем три слоя</h3>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Слой</th><th>Что лежит</th><th>Зачем нужен</th></tr></thead>
+  <tbody>{% for name, what, why in layers %}<tr><td><b>{{ name }}</b></td><td>{{ what }}</td><td>{{ why }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h3 class="sub">Приложения и папки</h3>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Папка</th><th>Что делает</th></tr></thead>
+  <tbody>{% for name, what in apps %}<tr><td><code>{{ name }}</code></td><td>{{ what }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if example %}
+<h3 class="sub">Пример запроса к хранилищу</h3>
+<pre class="sql"><code>SELECT district, median_ppm2, count
+FROM dwh_fact_district_price_daily
+WHERE date_key = {{ example_key }} AND deal_type = 'sale'
+  AND property_type = 'all' AND rooms_group = 'all'
+  AND count >= 5 AND district <> '{{ cities }}'
+ORDER BY median_ppm2 DESC LIMIT 3;</code></pre>
+<div class="table-wrap"><table class="data"><thead><tr><th>district</th><th class="num">median_ppm2</th><th class="num">count</th></tr></thead>
+<tbody>{% for d, m, c in example %}<tr><td>{{ d }}</td><td class="num">{{ m|num }}</td><td class="num">{{ c|num }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}
+{% block why %}<p>Заказчик и комиссия должны видеть, откуда берётся каждая цифра. Такая схема отделяет сбор от расчётов и расчёты от сайта: источник можно заменить, движок обработки поменять настройкой, а сайт продолжит работать на прошлых данных, если сбор упал.</p>{% endblock %}
+{% block result %}
+<h3 class="sub">Инструменты: простой запуск и полная версия</h3>
+<p>Сайт и обработка работают на одном компьютере; те же шаги можно запускать по расписанию. Код этапов один и тот же, меняются только настройки.</p>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Задача</th><th>Простой запуск</th><th>Полная версия</th><th>Что проверено</th></tr></thead>
+  <tbody>{% for task, simple, full, checked in tools %}<tr><td>{{ task }}</td><td>{{ simple }}</td><td>{{ full }}</td><td>{{ checked }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<h3 class="sub">Сравнение pandas и Spark</h3>
+{% if bench %}
+{% if bench.note %}<p>{{ bench.note }}</p>{% endif %}
+{% include "warehouse/_table.html" with t=bench.table %}
+<p>Это замер на одной машине: запуск Spark и передача данных в процесс стоят дороже, чем сама обработка небольшой выборки. Выигрыш Spark появляется, когда данные не помещаются на одну машину. Главный результат замера: мы знаем, как растёт время.</p>
+{% else %}
+<p class="notice">Замер скорости на этих данных ещё не проводился.</p>
+{% endif %}
+<h3 class="sub">Пять признаков больших данных</h3>
+<div class="table-wrap"><table class="data">
+  <thead><tr><th>Признак</th><th>Что есть в проекте</th><th>Как это понимать</th></tr></thead>
+  <tbody>{% for name, what, meaning in five %}<tr><td><b>{{ name }}</b></td><td>{{ what }}</td><td>{{ meaning }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
+{% block trust %}
+<p class="notice"><b>Формулировка про объём.</b> Мы не называем выборку большими данными. Мы показываем, что архитектура подходит для больших объёмов, и измеряем, как растёт время обработки.</p>
+<p>Работающим подтверждён простой запуск. Что из полной версии не запускалось, написано в таблице инструментов выше; подробности в отчёте <a href="{% url 'report' 'limits' %}">«Ограничения»</a>.</p>
+{% endblock %}

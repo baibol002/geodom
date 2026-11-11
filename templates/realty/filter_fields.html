@@ -1,0 +1,38 @@
+{# Поля фильтра FR-02: одни и те же на карте и в списке. Параметры: f (текущие значения), choices. #}
+<div class="field-row">
+  <label class="field">Сделка
+    <select name="deal">{% for v, l in choices.deals %}<option value="{{ v }}"{% if v == f.deal %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">Тип
+    <select name="ptype"><option value="">Все</option>{% for v, l in choices.types %}<option value="{{ v }}"{% if v in f.ptype %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+</div>
+<div class="field"><span>Комнаты</span>
+  <div class="checks">{% for v in choices.rooms %}<label><input type="checkbox" name="rooms" value="{{ v }}"{% if v in f.rooms %} checked{% endif %}> {{ v }}</label>{% endfor %}</div>
+</div>
+<div class="field"><span>Цена, $</span>
+  <div class="field-row">
+    <input type="number" name="price_min" min="0" step="any" placeholder="от" aria-label="Цена от" value="{{ f.price_min|default:'' }}">
+    <input type="number" name="price_max" min="0" step="any" placeholder="до" aria-label="Цена до" value="{{ f.price_max|default:'' }}">
+  </div>
+</div>
+<div class="field"><span>Площадь, м²</span>
+  <div class="field-row">
+    <input type="number" name="area_min" min="0" step="any" placeholder="от" aria-label="Площадь от" value="{{ f.area_min|default:'' }}">
+    <input type="number" name="area_max" min="0" step="any" placeholder="до" aria-label="Площадь до" value="{{ f.area_max|default:'' }}">
+  </div>
+</div>
+<div class="field-row">
+  <label class="field">Ремонт
+    <select name="condition"><option value="">Любой</option>{% for v, l in choices.conditions %}<option value="{{ v }}"{% if v in f.condition %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">Материал
+    <select name="material"><option value="">Любой</option>{% for v, l in choices.materials %}<option value="{{ v }}"{% if v in f.material %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+</div>
+<div class="field"><span>Этаж</span>
+  <div class="checks">
+    <label><input type="checkbox" name="not_first" value="1"{% if f.not_first %} checked{% endif %}> не первый</label>
+    <label><input type="checkbox" name="not_last" value="1"{% if f.not_last %} checked{% endif %}> не последний</label>
+  </div>
+</div>

@@ -1,0 +1,18 @@
+{# График. Параметры: title (вывод, а не название оси), svg, source, asof (дата), columns и rows — таблица-двойник, csv — ссылка на выгрузку. #}
+<figure class="chart" style="margin-inline:0">
+  {% if title %}<h3>{{ title }}</h3>{% endif %}
+  {% if svg %}{{ svg }}{% else %}<p class="few">мало данных</p>{% endif %}
+  <figcaption class="chart-src">
+    Источник: {{ source }}{% if asof %}, данные на {{ asof|date:"d.m.Y" }}{% endif %}.
+    {% if csv %}<a href="{{ csv }}">Скачать CSV</a>{% endif %}
+  </figcaption>
+  {% if rows %}
+  <details class="twin">
+    <summary>Таблица с теми же данными</summary>
+    <div class="table-wrap"><table class="data">
+      <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
+</figure>

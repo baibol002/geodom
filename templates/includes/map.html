@@ -1,0 +1,62 @@
+{% load static %}{% comment %}
+Единственный JavaScript проекта: включение Leaflet и его настройка. Цвета, подсказки и всплывающие
+окна уже посчитаны в Django, здесь они только передаются на карту.
+
+Параметры include:
+  map_id   id элемента-контейнера
+  hexes    id блока json_script с GeoJSON сот (свойства: fill, opacity, tip, popup)
+  points   id блока json_script со списком точек [lat, lng, цвет, подсказка, ссылка, радиус]
+  pick     1 — клик по карте записывает координаты в поля pick_lat и pick_lng формы
+  pick_lat, pick_lng  id этих полей
+  view     id скрытого поля формы, которое хранит положение карты между отправками фильтра
+  fit      1 — приблизить карту к точкам (подбор в чате)
+{% endcomment %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script>
+(function () {
+  var read = function (id) { var el = id && document.getElementById(id); return el ? JSON.parse(el.textContent) : null; };
+  var field = function (id) { return id ? document.getElementById(id) : null; };
+  var map = L.map("{{ map_id }}", { preferCanvas: true, scrollWheelZoom: true });
+  var viewField = field("{{ view|default:'' }}");
+  var saved = viewField && viewField.value ? viewField.value.split(",").map(Number) : null;
+  map.attributionControl.setPrefix("Leaflet");
+  map.setView(saved ? [saved[0], saved[1]] : [42.8700, 74.5900], saved ? saved[2] : 12);
+
+  var hexes = read("{{ hexes|default:'' }}");
+  if (hexes) L.geoJSON(hexes, {
+    style: function (f) { return { color: "#ffffff", weight: 1, fillColor: f.properties.fill, fillOpacity: f.properties.opacity }; },
+    onEachFeature: function (f, layer) {
+      if (f.properties.tip) layer.bindTooltip(f.properties.tip, { sticky: true });
+      if (f.properties.popup) layer.bindPopup(f.properties.popup);
+    }
+  }).addTo(map);
+
+  var points = read("{{ points|default:'' }}"), bounds = [];
+  (points || []).forEach(function (p) {
+    var m = L.circleMarker([p[0], p[1]], { radius: p[5] || 4, color: "#ffffff", weight: 1, fillColor: p[2], fillOpacity: 1 }).addTo(map);
+    if (p[3]) m.bindTooltip(p[3]);
+    if (p[4]) m.on("click", function () { window.location = p[4]; });
+    bounds.push([p[0], p[1]]);
+  });
+  {% if fit %}if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });{% endif %}
+  // Подложка подключается после подбора вида: иначе браузер зря грузит плитки общего вида.
+  L.tileLayer("/tiles/{z}/{x}/{y}.png", { minZoom: 9, maxZoom: 19, attribution: "© участники OpenStreetMap" }).addTo(map);
+
+  if (viewField) map.on("moveend", function () {
+    var c = map.getCenter();
+    viewField.value = c.lat.toFixed(5) + "," + c.lng.toFixed(5) + "," + map.getZoom();
+  });
+
+  {% if pick %}
+  var latField = field("{{ pick_lat }}"), lngField = field("{{ pick_lng }}"), marker = null;
+  var place = function (lat, lng) {
+    if (marker) marker.setLatLng([lat, lng]); else marker = L.marker([lat, lng]).addTo(map);
+    latField.value = lat.toFixed(6); lngField.value = lng.toFixed(6);
+  };
+  L.Icon.Default.imagePath = "{% static 'vendor/leaflet/images/' %}";
+  if (latField.value && lngField.value) place(+latField.value, +lngField.value);
+  map.on("click", function (e) { place(e.latlng.lat, e.latlng.lng); });
+  {% endif %}
+})();
+</script>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Пропущенные объявления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Пропущенные объявления</h1>
+  <p class="lede">У них нет точного адреса, поэтому на карту они не попали. Откройте оригинал, найдите номер дома и допишите его.</p>
+</div>
+<p class="crumbs"><a href="{% url 'staff' %}">Управление</a></p>
+<nav class="tabs">
+  <a href="{% url 'staff_rejected' %}"{% if not reason %} class="on"{% endif %}>Все</a>
+  {% for code, label, n in reasons %}<a href="?reason={{ code }}"{% if code == reason %} class="on"{% endif %}>{{ label }}: {{ n|num }}</a>{% endfor %}
+</nav>
+<section class="block">
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Объявление</th><th>Адрес в объявлении</th><th class="num">Цена</th><th class="num">Площадь</th><th>Откуда</th><th></th></tr></thead>
+    <tbody>{% for i in items %}<tr>
+      <td>{{ i.raw.title|default:"без названия"|truncatechars:60 }}{% if i.row.url %}<br><small><a href="{{ i.row.url }}" rel="noopener nofollow" target="_blank">оригинал</a></small>{% endif %}</td>
+      <td>{{ i.row.address_raw|default:"не указан" }}<br><small>{{ i.row.get_reason_display }}</small></td>
+      <td class="num">{% if i.raw.price %}{{ i.raw.price|num }} {{ i.raw.currency }}{% else %}—{% endif %}</td>
+      <td class="num">{% if i.raw.area %}{{ i.raw.area|num }} м²{% else %}—{% endif %}</td>
+      <td>{{ i.row.source }}</td>
+      <td><a class="btn btn-small" href="{% url 'staff_fix' i.row.pk %}">Исправить</a></td>
+    </tr>{% empty %}<tr><td colspan="6">Пропущенных объявлений с такой причиной нет.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="pager">
+    {% if page.has_previous %}<a href="?reason={{ reason }}&amp;page={{ page.previous_page_number }}">назад</a>{% endif %}
+    <span>страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?reason={{ reason }}&amp;page={{ page.next_page_number }}">дальше</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

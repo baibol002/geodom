@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Очередь проверки{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Очередь проверки: решения в один клик</h1>
+  <p class="lede">Случаи, которые программа сама решить не может. Решение сохраняется и больше не спрашивается; для спорных дубликатов оно же становится размеченной парой.</p>
+</div>
+<nav class="tabs">{% for code, label, n in counts %}<a href="?kind={{ code }}"{% if code == kind %} class="on"{% endif %}>{{ label }}: {{ n|num }}</a>{% endfor %}</nav>
+<p class="note">Решено всего: {{ decided|num }}. <a href="?format=csv">Скачать решения CSV</a>. Справочники ведутся в админке: <a href="{% url 'admin:realty_district_changelist' %}">районы</a>, <a href="{% url 'admin:realty_landmark_changelist' %}">ориентиры</a>.</p>
+
+{% if kind == "duplicate" %}
+  {% for pair in pairs %}
+  <section class="block">
+    <h2>Это один объект?</h2>
+    <div class="table-wrap"><table class="data pair">
+      <thead><tr><th></th><th>Новая запись{% if pair.item.property %} · <a href="{% url 'listing' pair.item.property_id %}">карточка</a>{% if pair.item.property.url %} · <a href="{{ pair.item.property.url }}" rel="noopener nofollow">оригинал</a>{% endif %}{% endif %}</th><th>Ранняя запись{% if pair.item.other %} · <a href="{% url 'listing' pair.item.other_id %}">карточка</a>{% if pair.item.other.url %} · <a href="{{ pair.item.other.url }}" rel="noopener nofollow">оригинал</a>{% endif %}{% endif %}</th></tr></thead>
+      <tbody>{% for r in pair.rows %}<tr{% if r.differs %} class="differs"{% endif %}><td>{{ r.title }}</td><td>{{ r.a }}</td><td>{{ r.b }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <form method="post" class="actions">{% csrf_token %}
+      <input type="hidden" name="item" value="{{ pair.item.pk }}"><input type="hidden" name="page" value="{{ page.number }}">
+      <button class="btn btn-main" name="action" value="confirm">Это дубликат</button>
+      <button class="btn" name="action" value="reject">Разные объекты</button>
+    </form>
+  </section>
+  {% empty %}<p class="notice">Спорных дубликатов нет.</p>{% endfor %}
+{% elif kind == "district" %}
+  {% if page.object_list %}
+  <p>Название района из объявления, которого нет в справочнике. Выбранный район получит это название как алиас, и новые объявления разберутся сами.</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Название</th><th>Откуда</th><th>Решение</th></tr></thead>
+    <tbody>{% for item in page %}<tr>
+      <td>{{ item.payload.raw }}</td>
+      <td>{{ item.payload.source }}{% if item.payload.address %}<br><small>{{ item.payload.address }}</small>{% endif %}</td>
+      <td><form method="post" class="actions">{% csrf_token %}
+        <input type="hidden" name="item" value="{{ item.pk }}"><input type="hidden" name="page" value="{{ page.number }}">
+        <select name="district" aria-label="Район из справочника"><option value="">район из справочника</option>{% for d in districts %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select>
+        <input type="text" name="new_name" placeholder="или новый район" aria-label="Новый район" maxlength="80">
+        <button class="btn btn-small btn-main" name="action" value="confirm">Сохранить</button>
+        <button class="btn btn-small" name="action" value="reject">Это не район</button>
+      </form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="notice">Незнакомых районов нет.</p>{% endif %}
+{% else %}
+  {% for a in addresses %}
+  <section class="block">
+    <h2>{{ a.name }}</h2>
+    {% if a.title %}<p>{{ a.title }}{% if a.p.url %} · <a href="{{ a.p.url }}" rel="noopener nofollow">оригинал</a>{% endif %}</p>{% endif %}
+    <p>{{ a.p.detail }}</p>
+    <dl class="spec">
+      <dt>Расхождение</dt><dd>{% if a.p.distance_m is not None %}{{ a.p.distance_m|num }} м{% else %}<span class="few">нет данных</span>{% endif %}</dd>
+      <dt>Точка объявления</dt><dd>{{ a.p.card_lat|default_if_none:"—" }}, {{ a.p.card_lng|default_if_none:"—" }}</dd>
+      <dt>Дом по геокодеру</dt><dd>{{ a.p.geo_lat|default_if_none:"—" }}, {{ a.p.geo_lng|default_if_none:"—" }}</dd>
+    </dl>
+    <div id="{{ a.map_id }}" class="map-pair"></div>
+    <div class="legend"><div class="legend-row"><span class="dot" style="background:#14181c"></span>точка объявления</div><div class="legend-row"><span class="dot" style="background:#eb6834"></span>дом по геокодеру</div></div>
+    {% if a.same > 1 %}<p>На этом адресе объявлений: {{ a.same|num }}. Показано одно, решение применится ко всем.</p>{% endif %}
+    <form method="post" class="actions">{% csrf_token %}
+      <input type="hidden" name="item" value="{{ a.item.pk }}"><input type="hidden" name="page" value="{{ page.number }}">
+      <button class="btn btn-main" name="action" value="confirm">Принять точку объявления</button>
+      <button class="btn" name="action" value="reject">Отклонить</button>
+    </form>
+    {{ a.points|json_script:a.data_id }}
+  </section>
+  {% empty %}<p class="notice">Сомнительных адресов нет.</p>{% endfor %}
+{% endif %}
+
+{% if page.paginator.num_pages > 1 %}
+<nav class="pager">
+  {% if page.has_previous %}<a href="?kind={{ kind }}&amp;page={{ page.previous_page_number }}">назад</a>{% endif %}
+  <span>страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?kind={{ kind }}&amp;page={{ page.next_page_number }}">дальше</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% for a in addresses %}{% include "includes/map.html" with map_id=a.map_id points=a.data_id fit=1 %}{% endfor %}{% endblock %}

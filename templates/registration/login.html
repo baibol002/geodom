@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Вход</h1></div>
+<section class="block auth-box">
+  {% if form.errors %}<p class="bad">Логин или пароль не подошли.</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">Логин <input type="text" name="username" autofocus required></label>
+    <label class="field">Пароль <input type="password" name="password" required></label>
+    <p><button class="btn btn-main">Войти</button></p>
+  </form>
+  <p class="note">Нет аккаунта? <a href="{% url 'signup' %}">Зарегистрироваться</a></p>
+</section>
+{% endblock %}

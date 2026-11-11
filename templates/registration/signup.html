@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Регистрация</h1>
+  <p class="lede">После регистрации можно выставлять свои объявления о продаже и аренде, править и снимать их.</p>
+</div>
+<section class="block auth-box">
+  <form method="post">{% csrf_token %}
+    {% for field in form %}
+    <label class="field">{{ field.label }}{{ field }}{% if field.errors %}<span class="bad">{{ field.errors.0 }}</span>{% endif %}</label>
+    {% endfor %}
+    <p><button class="btn btn-main">Зарегистрироваться</button></p>
+  </form>
+  <p class="note">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+</section>
+{% endblock %}

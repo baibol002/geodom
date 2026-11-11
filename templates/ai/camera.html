@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Камера{% endblock %}
+{% block content %}
+{% include "ai/_tabs.html" %}
+<div class="page-head">
+  <h1>Ремонт через камеру</h1>
+  <p class="lede">Наведите камеру на комнату: раз в секунду кадр уходит на сервер, нейросеть называет состояние ремонта. Видео нигде не сохраняется.</p>
+</div>
+<section class="block camera-box">
+  <div class="camera-frame">
+    <video id="cam-video" autoplay playsinline muted></video>
+    <div class="camera-label" id="cam-label">Камера выключена</div>
+  </div>
+  <p class="actions"><button class="btn btn-main" id="cam-start" data-url="{% url 'ai_photo' %}">Включить камеру</button><button class="btn" id="cam-stop" hidden>Остановить</button></p>
+  <p class="note">На телефоне камера работает только по защищённой ссылке https: откройте сайт через ngrok, как описано в README.</p>
+  <form id="cam-csrf">{% csrf_token %}</form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/camera.js' %}"></script>{% endblock %}

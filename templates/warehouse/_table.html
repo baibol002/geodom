@@ -1,0 +1,6 @@
+{# Таблица блока. t: dashboards.Table. #}
+<div class="table-wrap"><table class="data">
+  <thead><tr>{% for h in t.head %}<th{% if h.num %} class="num"{% endif %}>{{ h.title }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in t.cells %}<tr>{% for c in row %}<td{% if c.num %} class="num"{% endif %}{% if c.style %} style="{{ c.style }}"{% endif %}>{% if c.few %}<span class="few">мало данных</span>{% elif c.href %}<a href="{{ c.href }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% if t.csv_url %}<p class="chart-src"><a href="{{ t.csv_url }}">Скачать CSV</a></p>{% endif %}

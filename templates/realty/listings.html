@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Объявления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ total|num }} {{ total_word }} по этим условиям</h1>
+  <p class="lede">Цены предложения, а не сделок. Выбросы и сомнительные координаты в списке помечены.</p>
+</div>
+
+{% if hex_id %}<p class="notice">Показана одна сота: <code>{{ hex_id }}</code>, без выбросов и сомнительных координат, как во всплывающем окне карты. <a href="?{{ without_hex }}">Снять отбор по соте</a></p>{% endif %}
+
+<form method="get" action="{% url 'listings' %}" class="filters list-filters">
+  {% include "realty/filter_fields.html" %}
+  <label class="field">Район
+    <select name="district"><option value="">Любой</option>{% for d in districts %}<option value="{{ d }}"{% if d == f.district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  </label>
+  {% if hex_id %}<input type="hidden" name="hex" value="{{ hex_id }}">{% endif %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+  <p class="side-actions"><button class="btn btn-main">Показать</button> <a href="{% url 'listings' %}">Сбросить</a></p>
+</form>
+
+<p class="list-links">
+  <a href="{{ csv_url }}">Скачать CSV</a> <small>(те же условия, не больше {{ csv_limit|num }} строк)</small>
+  · <a href="{% url 'map' %}?{{ query }}">Те же условия на карте</a>
+</p>
+{% include "realty/save_search.html" %}
+
+{% if not has_estimates and total %}<p class="notice">Оценок модели для этих объявлений пока нет, поэтому столбец отклонения пуст.</p>{% endif %}
+
+{% if page.object_list %}
+<div class="table-wrap"><table class="data">
+  <thead><tr>{% for h in headers %}<th{% if h.numeric %} class="num"{% endif %}>{% if h.url %}<a href="{{ h.url }}"{% if h.on %} class="on"{% endif %}>{{ h.label }}{% if h.arrow %} {{ h.arrow }}{% endif %}</a>{% else %}{{ h.label }}{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for p in page.object_list %}
+    <tr>
+      <td><span class="pchip" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}" title="цена за м² среди объявлений: зелёный — дешевле, красный — дороже"></span><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a>{% if p.geo_suspect %} <span class="tag tag-suspect">координаты под подозрением</span>{% endif %}{% if p.is_outlier %} <span class="tag tag-suspect">выброс цены</span>{% endif %}</td>
+      <td>{{ p.district|default:"—" }}{% if p.district_approx %} <small>приближённо</small>{% endif %}</td>
+      <td class="num">{{ p.rooms|default_if_none:"—" }}</td>
+      <td class="num">{{ p.area|num }}</td>
+      <td class="num">{% if p.floor is not None %}{{ p.floor }}{% if p.floors_total %}/{{ p.floors_total }}{% endif %}{% else %}—{% endif %}</td>
+      <td class="num">{{ p.price_usd|usd }}</td>
+      <td class="num">{{ p.price_per_m2|num }}</td>
+      <td class="num{% if p.est_diff_pct is not None %}{% if p.est_diff_pct <= -8 %} good{% elif p.est_diff_pct >= 8 %} bad{% endif %}{% endif %}">{{ p.est_diff_pct|spct }}</td>
+      <td>{{ p.get_source_display }}</td>
+      <td class="num">{{ p.published_at|date:"d.m.Y"|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+<div class="pager">
+  {% if page.has_previous %}<a href="?{{ paged }}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ paged }}&amp;page={{ page.next_page_number }}">Дальше</a>{% endif %}
+</div>
+{% else %}
+<p class="notice">По этим условиям объявлений нет. Ослабьте условия или <a href="{% url 'listings' %}">сбросьте фильтр</a>.</p>
+{% endif %}
+{% endblock %}

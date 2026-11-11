@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ p.address|default:"Объявление" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ p.address|default:"Адрес не указан" }}</h1>
+  <p class="lede">{{ p.get_deal_type_display }}, {{ p.get_property_type_display|lower }}{% if p.rooms %}, комнат: {{ p.rooms }}{% endif %}, {{ p.area|num }} м²{% if p.district %}, {{ p.district }}{% endif %}</p>
+</div>
+
+{% if p.duplicate_of %}<p class="notice notice-warn">Это дубликат другого объявления, поэтому в расчёты оно не входит. <a href="{% url 'listing' p.duplicate_of.pk %}">Оригинал: {{ p.duplicate_of.address|default:"объявление" }}</a></p>{% endif %}
+{% if not p.is_active %}<p class="notice notice-warn">Объявление снято с публикации или больше не встречается в выгрузке.</p>{% endif %}
+{% if p.geo_suspect %}<p class="notice notice-warn">Координаты под подозрением: в этой точке слишком много объявлений с разными адресами. На карте оно серое и в расчёты не входит.</p>{% endif %}
+{% if p.is_outlier %}<p class="notice notice-warn">Цена за м² сильно отличается от соседних объявлений: она помечена как выброс и в расчёты не входит.</p>{% endif %}
+
+<div class="figures">
+  <div class="figure"><span class="k">Цена предложения</span><span class="v">{{ p.price_usd|usd }}</span></div>
+  <div class="figure"><span class="k">Цена за м²</span><span class="v">{{ p.price_per_m2|num }}</span><span class="n">{{ unit }}</span></div>
+  {% if estimate %}
+  <div class="figure"><span class="k">Оценка модели за м²</span><span class="v">{{ estimate.ppm2|num }}</span>{% if estimate.low is not None %}<span class="n">{{ unit }}, интервал {{ estimate.low|num }}–{{ estimate.high|num }}</span>{% endif %}</div>
+  {% if estimate.mark %}<div class="figure"><span class="k">Цена против оценки</span><span class="v {{ estimate.tone }}">{{ p.est_diff_pct|spct }}</span><span class="n">{{ estimate.mark }}</span></div>{% endif %}
+  {% else %}
+  <div class="figure"><span class="k">Оценка модели</span><span class="v few">нет данных</span></div>
+  {% endif %}
+</div>
+
+{% if p.photos.exists %}<div class="gallery">{% for ph in p.photos.all %}<a href="{{ ph.image.url }}" target="_blank"><img src="{{ ph.image.url }}" alt="Фото объявления"></a>{% endfor %}</div>{% endif %}
+<div class="card-actions">
+  {% if user.is_authenticated and p.owner_id == user.id %}<a class="btn btn-small" href="{% url 'listing_edit' p.pk %}">Изменить моё объявление</a>{% endif %}
+  {% if original %}<a href="{{ original }}" rel="noopener noreferrer nofollow">Оригинал объявления на {{ p.get_source_display }}</a>{% else %}<span class="few">Ссылки на оригинал нет{% if p.source == "demo" %}: это демонстрационная запись{% endif %}.</span>{% endif %}
+  {% if user.is_authenticated %}
+  <form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small">{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}</button></form>
+  {% endif %}
+</div>
+
+<div class="columns">
+  <section class="block">
+    <h2>Характеристики из объявления</h2>
+    <dl class="spec">{% for label, value in spec %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  </section>
+  <section class="block">
+    <h2>Где находится</h2>
+    <p>
+      {% if p.geo_suspect %}<span class="tag tag-suspect">сомнительная точка</span>{% elif p.geo_precision == "exact" %}<span class="tag tag-exact">{{ p.get_geo_precision_display }}</span>{% elif p.geo_precision == "street" %}<span class="tag tag-street">{{ p.get_geo_precision_display }}</span>{% else %}<span class="tag tag-mute">{{ p.get_geo_precision_display }}</span>{% endif %}
+      {% if geo_source %}<small>{{ geo_source }}</small>{% endif %}
+    </p>
+    {% if on_map or user.is_staff %}<div id="card-map" class="map-inline"></div>{% else %}<p class="few">Адрес известен только до района, поэтому точки на карте нет.</p>{% endif %}
+    {% if user.is_staff %}
+    <form method="post" action="{% url 'listing_move' p.pk %}" class="move-form">
+      {% csrf_token %}
+      <label class="field">Широта <input type="text" inputmode="decimal" name="lat" id="pick-lat" value="{{ pick_lat }}"></label>
+      <label class="field">Долгота <input type="text" inputmode="decimal" name="lng" id="pick-lng" value="{{ pick_lng }}"></label>
+      <button class="btn btn-small">Перенести точку</button>
+    </form>
+    <p><small>Щелчок по карте заполнит поля. После сохранения адрес считается точным, источник координат указан как ручной.</small></p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="block">
+  <h2>{% if estimate %}Оценка модели: {% if estimate.mark %}{{ estimate.mark }}{% else %}отклонение не посчитано{% endif %}{% else %}Оценки модели для этого объявления нет{% endif %}</h2>
+  {% if estimate %}
+  <p>Модель оценивает этот объект в {{ estimate.total|usd }}{% if estimate.total_low is not None %} (интервал {{ estimate.total_low|usd }}–{{ estimate.total_high|usd }}){% endif %}, то есть {{ estimate.ppm2|num }} {{ unit }}. Цена в объявлении: {{ p.price_usd|usd }}.</p>
+  <p><small>оценка модели, не гарантия цены{% if estimate.version %}; версия {{ estimate.version }}{% endif %}</small></p>
+  {% else %}
+  <p>Оценка появляется после обучения модели и только у активных объявлений с надёжным адресом. <small>Цена в объявлении — цена предложения, а не сделки.</small></p>
+  {% endif %}
+</section>
+
+{% if history %}
+<section class="block">
+  {% include "includes/chart.html" with title=history.title svg=history.svg source="снимки объявления в хранилище" asof=history.asof columns=history.columns rows=history.rows %}
+  {% include "includes/explain.html" with what="Цену этого объявления на каждую дату, когда оно попало в выгрузку." how="Каждый день сохраняется снимок объявления, старые значения не перезаписываются." why="Снижение цены часто говорит о том, что продавец готов торговаться; это цена предложения, а не сделки." %}
+</section>
+{% else %}
+<section class="block">
+  <h2>Истории цены пока нет</h2>
+  <p>График появится, когда у объявления накопится больше одного снимка.</p>
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>{% if similar %}Похожие объекты рядом{% else %}Похожих объектов рядом не нашлось{% endif %}</h2>
+  <p>Та же сделка и тип, та же или соседняя сота, площадь отличается не больше чем на 20%.</p>
+  {% if similar %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Адрес</th><th>Район</th><th class="num">Комнаты</th><th class="num">Площадь, м²</th><th class="num">Цена, $</th><th class="num">Цена за м², {{ unit }}</th><th class="num">Отклонение от оценки</th></tr></thead>
+    <tbody>{% for s in similar %}<tr>
+      <td><span class="pchip" style="--c:{{ s.price_per_m2|price_color:s.deal_type }}" title="цена за м² среди объявлений: зелёный — дешевле, красный — дороже"></span><a href="{% url 'listing' s.pk %}">{{ s.address|default:"адрес не указан" }}</a></td>
+      <td>{{ s.district|default:"—" }}</td>
+      <td class="num">{{ s.rooms|default_if_none:"—" }}</td>
+      <td class="num">{{ s.area|num }}</td>
+      <td class="num">{{ s.price_usd|usd }}</td>
+      <td class="num">{{ s.price_per_m2|num }}</td>
+      <td class="num">{{ s.est_diff_pct|spct }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+
+{% if duplicates %}
+<section class="block">
+  <h2>Дубликаты этого объявления</h2>
+  <p>{% for d in duplicates %}<a href="{% url 'listing' d.pk %}">{{ d.address|default:d.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+
+{% if description or title_text %}
+<section class="block">
+  <h2>Текст продавца, телефоны скрыты</h2>
+  {% if title_text %}<p><b>{{ title_text }}</b></p>{% endif %}
+  {% if description %}<p class="seller-text">{{ description|linebreaksbr }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if point %}{{ point|json_script:"card-point" }}{% endif %}
+{% if user.is_staff %}
+{% include "includes/map.html" with map_id="card-map" points="card-point" fit=1 pick=1 pick_lat="pick-lat" pick_lng="pick-lng" %}
+{% elif on_map %}
+{% include "includes/map.html" with map_id="card-map" points="card-point" fit=1 %}
+{% endif %}
+{% endblock %}

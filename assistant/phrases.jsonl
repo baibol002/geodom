@@ -1,0 +1,337 @@
+{"text": "Куплю трёшку в Джале до 120 тысяч", "intent": "search", "slots": {"deal": "sale", "rooms": ["3"], "ptype": "apartment", "district": ["Джал"], "price_max": 120000}, "source": "handwritten_dev"}
+{"text": "2к кв юг2 аренда 400", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "district": ["Юг-2"], "price_max": 400}, "source": "handwritten_dev"}
+{"text": "Хочу двушку в центре до ста тысяч, не на первом этаже", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "district": ["Центр"], "price_max": 100000, "not_first": true}, "source": "handwritten_dev"}
+{"text": "ищу однушку в асанбае", "intent": "search", "slots": {"rooms": ["1"], "ptype": "apartment", "district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "нужна квартира в центре", "intent": "search", "slots": {"ptype": "apartment", "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "сниму студию возле Вефы до 500 долларов", "intent": "search", "slots": {"deal": "rent", "rooms": ["1"], "ptype": "apartment", "landmark": "Вефа", "price_max": 500, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "подбери мне двухкомнатную на востоке 5 за 70к", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "district": ["Восток-5"], "price_max": 70000}, "source": "handwritten_dev"}
+{"text": "есть что нибудь на джале до 90 тыс, евроремонт?", "intent": "search", "slots": {"district": ["Джал"], "price_max": 90000, "condition": ["euro"]}, "source": "handwritten_dev"}
+{"text": "трешка кирпич не последний этаж покупка", "intent": "search", "slots": {"deal": "sale", "rooms": ["3"], "ptype": "apartment", "material": ["brick"], "not_last": true}, "source": "handwritten_dev"}
+{"text": "покупаю квартиру 60 квадратов в тунгуче", "intent": "search", "slots": {"deal": "sale", "ptype": "apartment", "area_min": 50, "area_max": 70, "district": ["Тунгуч"]}, "source": "handwritten_dev"}
+{"text": "квартиру снять на месяц недорого в кок жаре", "intent": "search", "slots": {"deal": "rent", "ptype": "apartment", "district": ["Кок-Жар"]}, "source": "handwritten_dev"}
+{"text": "хочу снять дом с участком до 1000$", "intent": "search", "slots": {"deal": "rent", "ptype": "house", "price_max": 1000, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "частный дом купить арча бешик до полутора миллионов", "intent": "search", "slots": {"deal": "sale", "ptype": "house", "district": ["Арча-Бешик"], "price_max": 1500000}, "source": "handwritten_dev"}
+{"text": "однокомнатная аренда центр 30 тысяч сом", "intent": "search", "slots": {"deal": "rent", "rooms": ["1"], "ptype": "apartment", "district": ["Центр"], "price_max": 30000, "currency": "kgs"}, "source": "handwritten_dev"}
+{"text": "нужна 3х комнатная кв-ра в районе ала арчи не панель", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "material": ["block", "brick", "monolith", "other"]}, "source": "handwritten_dev"}
+{"text": "ищу квартирку для студентов рядом с политехом", "intent": "search", "slots": {"ptype": "apartment", "landmark": "Политех"}, "source": "handwritten_dev"}
+{"text": "кто продаёт двушку в 10 мкр?", "intent": "search", "slots": {"deal": "sale", "rooms": ["2"], "ptype": "apartment", "district": ["10 мкр"]}, "source": "handwritten_dev"}
+{"text": "интересует 2-комн. на 12 мкр, бюджет 55000", "intent": "search", "slots": {"rooms": ["2"], "district": ["12 мкр"], "price_max": 55000}, "source": "handwritten_dev"}
+{"text": "Покажи варианты аренды до 600 у Дордой плазы", "intent": "search", "slots": {"deal": "rent", "price_max": 600, "landmark": "Дордой Плаза"}, "source": "handwritten_dev"}
+{"text": "кв 3 комн золотой квадрат от 150 до 200 тысяч", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "district": ["Золотой квадрат"], "price_min": 150000, "price_max": 200000}, "source": "handwritten_dev"}
+{"text": "мне бы двушечку подешевле в токольдоше", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "district": ["Токольдош"]}, "source": "handwritten_dev"}
+{"text": "куплю кваритру в центе до 80к", "intent": "search", "slots": {"deal": "sale", "ptype": "apartment", "district": ["Центр"], "price_max": 80000}, "source": "handwritten_dev"}
+{"text": "снять двуху джал 500", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "district": ["Джал"], "price_max": 500}, "source": "handwritten_dev"}
+{"text": "ищю трёхкомнатую на юге", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "district": ["Юг-2"]}, "source": "handwritten_dev"}
+{"text": "хочю купить аднушку", "intent": "search", "slots": {"deal": "sale", "rooms": ["1"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "квартира с ремонтом от 70 метров в центре за 130 тысяч", "intent": "search", "slots": {"ptype": "apartment", "condition": ["euro", "good"], "area_min": 70, "district": ["Центр"], "price_max": 130000}, "source": "handwritten_dev"}
+{"text": "куплю дом", "intent": "search", "slots": {"deal": "sale", "ptype": "house"}, "source": "handwritten_dev"}
+{"text": "хочу квартиру", "intent": "search", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "аренда квартиры", "intent": "search", "slots": {"deal": "rent", "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "ищу жилье", "intent": "search", "slots": {}, "source": "handwritten_dev"}
+{"text": "подбери квартиру в монолите на высоком этаже", "intent": "search", "slots": {"ptype": "apartment", "material": ["monolith"]}, "source": "handwritten_dev"}
+{"text": "элитка в центре до 200к, евро, не выше 10 этажа", "intent": "search", "slots": {"district": ["Центр"], "price_max": 200000, "condition": ["euro"], "floor_max": 10}, "source": "handwritten_dev"}
+{"text": "однушка псо до 40 тысяч", "intent": "search", "slots": {"rooms": ["1"], "ptype": "apartment", "condition": ["pso"], "price_max": 40000}, "source": "handwritten_dev"}
+{"text": "нужна 4 комнатная на молодой гвардии", "intent": "search", "slots": {"rooms": ["4"], "ptype": "apartment", "district": ["Молодая Гвардия"]}, "source": "handwritten_dev"}
+{"text": "покупка, двушка или трёшка, аламедин, до 75 тыс $", "intent": "search", "slots": {"deal": "sale", "rooms": ["2", "3"], "ptype": "apartment", "district": ["Аламедин-1"], "price_max": 75000, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "трёшка на рабочем городке кирпичная покупка 85000$", "intent": "search", "slots": {"deal": "sale", "rooms": ["3"], "ptype": "apartment", "district": ["Рабочий городок"], "material": ["brick"], "price_max": 85000, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "жена хочет двушку возле цума, сколько выйдет не знаю, но до 110 штук", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "landmark": "ЦУМ", "price_max": 110000}, "source": "handwritten_dev"}
+{"text": "Ищем квартиру семьей, 3 комнаты, от 80 кв м, южная магистраль", "intent": "search", "slots": {"ptype": "apartment", "rooms": ["3"], "area_min": 80, "district": ["Южная Магистраль"]}, "source": "handwritten_dev"}
+{"text": "снимем двушку на долгий срок, бюджет 45000 сомов, кызыл аскер", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "price_max": 45000, "currency": "kgs", "district": ["Кызыл-Аскер"]}, "source": "handwritten_dev"}
+{"text": "куплю двушку или однушку в Асанбае или на Джале", "intent": "search", "slots": {"deal": "sale", "rooms": ["1", "2"], "ptype": "apartment", "district": ["Асанбай", "Джал"]}, "source": "handwritten_dev"}
+{"text": "помоги найти квартиру до 60 тысяч долларов", "intent": "search", "slots": {"ptype": "apartment", "price_max": 60000, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "студия в аренду", "intent": "search", "slots": {"deal": "rent", "rooms": ["1"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "офис в аренду в центре", "intent": "search", "slots": {"deal": "rent", "ptype": "commercial", "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "сниму помещение под магазин в тунгуче до 800 долларов", "intent": "search", "slots": {"deal": "rent", "ptype": "commercial", "district": ["Тунгуч"], "price_max": 800, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "есть ли трёшки на кара жыгаче?", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "district": ["Кара-Жыгач"]}, "source": "handwritten_dev"}
+{"text": "планирую покупку квартиры, бюджет полмиллиона", "intent": "search", "slots": {"deal": "sale", "ptype": "apartment", "price_max": 500000}, "source": "handwritten_dev"}
+{"text": "нужна квартира не на первом и не на последнем, кирпичный дом, до 95000", "intent": "search", "slots": {"ptype": "apartment", "not_first": true, "not_last": true, "material": ["brick"], "price_max": 95000}, "source": "handwritten_dev"}
+{"text": "2 комнаты, панелька, от 2 до 5 этажа, 7 мкр", "intent": "search", "slots": {"rooms": ["2"], "material": ["panel"], "floor_min": 2, "floor_max": 5, "district": ["7 мкр"]}, "source": "handwritten_dev"}
+{"text": "Подберите пожалуйста вариант для аренды, две комнаты", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"]}, "source": "handwritten_dev"}
+{"text": "хочу взять однокомнатную в ипотеку до 50 тысяч", "intent": "search", "slots": {"rooms": ["1"], "ptype": "apartment", "price_max": 50000}, "source": "handwritten_dev"}
+{"text": "куплю три комнаты 100 метров восток", "intent": "search", "slots": {"deal": "sale", "rooms": ["3"], "area_min": 90, "area_max": 110, "district": ["Восток-5"]}, "source": "handwritten_dev"}
+{"text": "сколько вариантов двушек до 80 штук есть в джале", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "price_max": 80000, "district": ["Джал"]}, "source": "handwritten_dev"}
+{"text": "Дом снять дордой", "intent": "search", "slots": {"deal": "rent", "ptype": "house", "district": ["Дордой"]}, "source": "handwritten_dev"}
+{"text": "ищу квартиру с евро ремонтом в доме из кирпича", "intent": "search", "slots": {"ptype": "apartment", "condition": ["euro"], "material": ["brick"]}, "source": "handwritten_dev"}
+{"text": "трёшка до лимона в центре", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "price_max": 1000000, "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "арендую двушку рядом с азия молл", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "landmark": "Азия Молл"}, "source": "handwritten_dev"}
+{"text": "ищу новостройку в центре, двух комнатную", "intent": "search", "slots": {"district": ["Центр"], "rooms": ["2"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "куплю квартиру от 40 до 55 кв на верхнем этаже", "intent": "search", "slots": {"deal": "sale", "ptype": "apartment", "area_min": 40, "area_max": 55}, "source": "handwritten_dev"}
+{"text": "продажа 1 комн кв асанбай", "intent": "search", "slots": {"deal": "sale", "rooms": ["1"], "ptype": "apartment", "district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "хотим купить жилье за сто двадцать тысяч", "intent": "search", "slots": {"deal": "sale", "price_max": 120000}, "source": "handwritten_dev"}
+{"text": "найди мне хату до 300 баксов", "intent": "search", "slots": {"ptype": "apartment", "price_max": 300, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "арендовать квартиру на джале", "intent": "search", "slots": {"deal": "rent", "ptype": "apartment", "district": ["Джал"]}, "source": "handwritten_dev"}
+{"text": "2-х комнатную кв в аренду, желательно не панель", "intent": "search", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "material": ["block", "brick", "monolith", "other"]}, "source": "handwritten_dev"}
+{"text": "пятикомнатная квартира большая продажа", "intent": "search", "slots": {"deal": "sale", "rooms": ["5"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "нужно что то недорогое на покупку в районе учкун", "intent": "search", "slots": {"deal": "sale", "district": ["Учкун"]}, "source": "handwritten_dev"}
+{"text": "квартира на 5 этаже в центре", "intent": "search", "slots": {"ptype": "apartment", "floor_min": 5, "floor_max": 5, "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "ищу квартиру на 3-м этаже", "intent": "search", "slots": {"ptype": "apartment", "floor_min": 3, "floor_max": 3}, "source": "handwritten_dev"}
+{"text": "трешка 110 м2 евро Москва Сити", "intent": "search", "slots": {"rooms": ["3"], "ptype": "apartment", "area_min": 100, "area_max": 120, "condition": ["euro"]}, "source": "handwritten_dev"}
+{"text": "Можно двушку в Пишпеке с хорошим ремонтом?", "intent": "search", "slots": {"rooms": ["2"], "ptype": "apartment", "district": ["Пишпек"], "condition": ["euro", "good"]}, "source": "handwritten_dev"}
+{"text": "снять 1к в центре", "intent": "search", "slots": {"deal": "rent", "rooms": ["1"], "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "покупка", "intent": "refine", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "Покупка. Ремонт чтобы был нормальный", "intent": "refine", "slots": {"deal": "sale", "condition": ["euro", "good"]}, "source": "handwritten_dev"}
+{"text": "аренда", "intent": "refine", "slots": {"deal": "rent"}, "source": "handwritten_dev"}
+{"text": "снять", "intent": "refine", "slots": {"deal": "rent"}, "source": "handwritten_dev"}
+{"text": "купить", "intent": "refine", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "куплю", "intent": "refine", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "на покупку", "intent": "refine", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "в аренду", "intent": "refine", "slots": {"deal": "rent"}, "source": "handwritten_dev"}
+{"text": "а если до 150 тысяч?", "intent": "refine", "slots": {"price_max": 150000}, "source": "handwritten_dev"}
+{"text": "а за 200?", "intent": "refine", "slots": {"price_max": 200}, "source": "handwritten_dev"}
+{"text": "тогда до 90к", "intent": "refine", "slots": {"price_max": 90000}, "source": "handwritten_dev"}
+{"text": "до 80 тысяч", "intent": "refine", "slots": {"price_max": 80000}, "source": "handwritten_dev"}
+{"text": "80000", "intent": "refine", "slots": {"price_max": 80000}, "source": "handwritten_dev"}
+{"text": "сто тысяч", "intent": "refine", "slots": {"price_max": 100000}, "source": "handwritten_dev"}
+{"text": "максимум 700 долларов", "intent": "refine", "slots": {"price_max": 700, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "бюджет 65 тыс", "intent": "refine", "slots": {"price_max": 65000}, "source": "handwritten_dev"}
+{"text": "полтора миллиона", "intent": "refine", "slots": {"price_max": 1500000}, "source": "handwritten_dev"}
+{"text": "не дороже 45к", "intent": "refine", "slots": {"price_max": 45000}, "source": "handwritten_dev"}
+{"text": "в центре", "intent": "refine", "slots": {"district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "джал", "intent": "refine", "slots": {"district": ["Джал"]}, "source": "handwritten_dev"}
+{"text": "а на асанбае есть?", "intent": "refine", "slots": {"district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "лучше в тунгуче", "intent": "refine", "slots": {"district": ["Тунгуч"]}, "source": "handwritten_dev"}
+{"text": "давай восток 5", "intent": "refine", "slots": {"district": ["Восток-5"]}, "source": "handwritten_dev"}
+{"text": "можно ещё кок жар посмотреть", "intent": "refine", "slots": {"district": ["Кок-Жар"]}, "source": "handwritten_dev"}
+{"text": "или золотой квадрат", "intent": "refine", "slots": {"district": ["Золотой квадрат"]}, "source": "handwritten_dev"}
+{"text": "район не важен", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "двушка", "intent": "refine", "slots": {"rooms": ["2"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "3 комнаты", "intent": "refine", "slots": {"rooms": ["3"]}, "source": "handwritten_dev"}
+{"text": "а трёшки?", "intent": "refine", "slots": {"rooms": ["3"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "две комнаты", "intent": "refine", "slots": {"rooms": ["2"]}, "source": "handwritten_dev"}
+{"text": "лучше однушку", "intent": "refine", "slots": {"rooms": ["1"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "кирпичный", "intent": "refine", "slots": {"material": ["brick"]}, "source": "handwritten_dev"}
+{"text": "монолит", "intent": "refine", "slots": {"material": ["monolith"]}, "source": "handwritten_dev"}
+{"text": "только не панель", "intent": "refine", "slots": {"material": ["block", "brick", "monolith", "other"]}, "source": "handwritten_dev"}
+{"text": "кирпич или монолит", "intent": "refine", "slots": {"material": ["brick", "monolith"]}, "source": "handwritten_dev"}
+{"text": "евро", "intent": "refine", "slots": {"condition": ["euro"]}, "source": "handwritten_dev"}
+{"text": "с ремонтом", "intent": "refine", "slots": {"condition": ["euro", "good"]}, "source": "handwritten_dev"}
+{"text": "хороший ремонт", "intent": "refine", "slots": {"condition": ["euro", "good"]}, "source": "handwritten_dev"}
+{"text": "ремонт не важен", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "псо подойдет", "intent": "refine", "slots": {"condition": ["pso"]}, "source": "handwritten_dev"}
+{"text": "не первый", "intent": "refine", "slots": {"not_first": true}, "source": "handwritten_dev"}
+{"text": "не на первом этаже", "intent": "refine", "slots": {"not_first": true}, "source": "handwritten_dev"}
+{"text": "не последний этаж", "intent": "refine", "slots": {"not_last": true}, "source": "handwritten_dev"}
+{"text": "этаж выше третьего", "intent": "refine", "slots": {"floor_min": 4}, "source": "handwritten_dev"}
+{"text": "не выше пятого этажа", "intent": "refine", "slots": {"floor_max": 5}, "source": "handwritten_dev"}
+{"text": "от 60 метров", "intent": "refine", "slots": {"area_min": 60}, "source": "handwritten_dev"}
+{"text": "площадь не меньше 50", "intent": "refine", "slots": {"area_min": 50}, "source": "handwritten_dev"}
+{"text": "до 90 квадратов", "intent": "refine", "slots": {"area_max": 90}, "source": "handwritten_dev"}
+{"text": "от 50 до 70 кв м", "intent": "refine", "slots": {"area_min": 50, "area_max": 70}, "source": "handwritten_dev"}
+{"text": "любой", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "не важно", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "без разницы", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "все равно", "intent": "refine", "slots": {"any": true}, "source": "handwritten_dev"}
+{"text": "покажи ещё", "intent": "refine", "slots": {"more": true}, "source": "handwritten_dev"}
+{"text": "ещё варианты есть?", "intent": "refine", "slots": {"more": true}, "source": "handwritten_dev"}
+{"text": "следующие", "intent": "refine", "slots": {"more": true}, "source": "handwritten_dev"}
+{"text": "да", "intent": "refine", "slots": {"confirm": "yes"}, "source": "handwritten_dev"}
+{"text": "давай", "intent": "refine", "slots": {"confirm": "yes"}, "source": "handwritten_dev"}
+{"text": "ок, подними", "intent": "refine", "slots": {"confirm": "yes"}, "source": "handwritten_dev"}
+{"text": "нет", "intent": "refine", "slots": {"confirm": "no"}, "source": "handwritten_dev"}
+{"text": "не надо", "intent": "refine", "slots": {"confirm": "no"}, "source": "handwritten_dev"}
+{"text": "добавь этаж не первый и кирпич", "intent": "refine", "slots": {"not_first": true, "material": ["brick"]}, "source": "handwritten_dev"}
+{"text": "а без первого этажа и с евро?", "intent": "refine", "slots": {"not_first": true, "condition": ["euro"]}, "source": "handwritten_dev"}
+{"text": "тогда аренду посмотрим", "intent": "refine", "slots": {"deal": "rent"}, "source": "handwritten_dev"}
+{"text": "а если купить?", "intent": "refine", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "уменьши бюджет до 70", "intent": "refine", "slots": {"price_max": 70}, "source": "handwritten_dev"}
+{"text": "подними бюджет до 110 тысяч", "intent": "refine", "slots": {"price_max": 110000}, "source": "handwritten_dev"}
+{"text": "пусть будет дом", "intent": "refine", "slots": {"ptype": "house"}, "source": "handwritten_dev"}
+{"text": "квартиру", "intent": "refine", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "от 50 тысяч", "intent": "refine", "slots": {"price_min": 50000}, "source": "handwritten_dev"}
+{"text": "дороже 300 долларов", "intent": "refine", "slots": {"price_min": 300, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "до 500", "intent": "refine", "slots": {"price_max": 500}, "source": "handwritten_dev"}
+{"text": "от 400 до 600 долларов", "intent": "refine", "slots": {"price_min": 400, "price_max": 600, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "сколько стоит квартира в джале", "intent": "district_price", "slots": {"district": ["Джал"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "какая цена за метр в центре?", "intent": "district_price", "slots": {"district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "средняя цена в асанбае", "intent": "district_price", "slots": {"district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "почём квадрат на востоке 5", "intent": "district_price", "slots": {"district": ["Восток-5"]}, "source": "handwritten_dev"}
+{"text": "сколько стоят двушки в тунгуче", "intent": "district_price", "slots": {"rooms": ["2"], "ptype": "apartment", "district": ["Тунгуч"]}, "source": "handwritten_dev"}
+{"text": "какие цены на аренду в центре", "intent": "district_price", "slots": {"deal": "rent", "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "сколько обычно просят за однушку на кок жаре", "intent": "district_price", "slots": {"rooms": ["1"], "ptype": "apartment", "district": ["Кок-Жар"]}, "source": "handwritten_dev"}
+{"text": "цена квадратного метра в бишкеке", "intent": "district_price", "slots": {}, "source": "handwritten_dev"}
+{"text": "какая медиана по золотому квадрату", "intent": "district_price", "slots": {"district": ["Золотой квадрат"]}, "source": "handwritten_dev"}
+{"text": "дорого ли в аламедине?", "intent": "district_price", "slots": {"district": ["Аламедин-1"]}, "source": "handwritten_dev"}
+{"text": "что по ценам в 10 мкр", "intent": "district_price", "slots": {"district": ["10 мкр"]}, "source": "handwritten_dev"}
+{"text": "сколько в среднем аренда двушки на джале", "intent": "district_price", "slots": {"deal": "rent", "rooms": ["2"], "ptype": "apartment", "district": ["Джал"]}, "source": "handwritten_dev"}
+{"text": "стоимость жилья в токольдоше", "intent": "district_price", "slots": {"district": ["Токольдош"]}, "source": "handwritten_dev"}
+{"text": "почем сейчас квартиры в центре", "intent": "district_price", "slots": {"ptype": "apartment", "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "какой средний ценник на рабочем городке", "intent": "district_price", "slots": {"district": ["Рабочий городок"]}, "source": "handwritten_dev"}
+{"text": "сколько нужно денег на трёшку в асанбае", "intent": "district_price", "slots": {"rooms": ["3"], "ptype": "apartment", "district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "какие цены за квадрат по городу", "intent": "district_price", "slots": {}, "source": "handwritten_dev"}
+{"text": "сколько стоит снять квартиру в центре", "intent": "district_price", "slots": {"deal": "rent", "ptype": "apartment", "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "расценки на кара жыгаче", "intent": "district_price", "slots": {"district": ["Кара-Жыгач"]}, "source": "handwritten_dev"}
+{"text": "средняя стоимость метра", "intent": "district_price", "slots": {}, "source": "handwritten_dev"}
+{"text": "какая цена дома на дордое", "intent": "district_price", "slots": {"ptype": "house", "district": ["Дордой"]}, "source": "handwritten_dev"}
+{"text": "какой самый дешёвый район?", "intent": "district_price", "slots": {}, "source": "handwritten_dev"}
+{"text": "сколько стоит метр в новостройке в центре", "intent": "district_price", "slots": {"district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "по чем однокомнатная на юге 2", "intent": "district_price", "slots": {"rooms": ["1"], "ptype": "apartment", "district": ["Юг-2"]}, "source": "handwritten_dev"}
+{"text": "выгодна ли цена 95 тысяч за эту квартиру", "intent": "estimate", "slots": {"price": 95000, "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "это нормальная цена?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "95000 за эту это дорого?", "intent": "estimate", "slots": {"price": 95000}, "source": "handwritten_dev"}
+{"text": "стоит ли брать за такую цену", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "не переплачу ли я", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "вторая стоит своих денег?", "intent": "estimate", "slots": {"ordinal": [2]}, "source": "handwritten_dev"}
+{"text": "первый вариант по адекватной цене?", "intent": "estimate", "slots": {"ordinal": [1]}, "source": "handwritten_dev"}
+{"text": "сколько на самом деле стоит этот вариант", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "оцени квартиру", "intent": "estimate", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "оцените третий вариант", "intent": "estimate", "slots": {"ordinal": [3]}, "source": "handwritten_dev"}
+{"text": "какая справедливая цена у этой квартиры", "intent": "estimate", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "а реальная цена какая?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "можно ли сторговать до 80 тысяч", "intent": "estimate", "slots": {"price": 80000}, "source": "handwritten_dev"}
+{"text": "за 110к нормально будет?", "intent": "estimate", "slots": {"price": 110000}, "source": "handwritten_dev"}
+{"text": "цена завышена?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "это выгодно?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "дешевле рынка или дороже?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "выгодное ли предложение 60 тысяч за двушку", "intent": "estimate", "slots": {"price": 60000, "rooms": ["2"], "ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "хватит ли 100 тысяч за вторую", "intent": "estimate", "slots": {"price": 100000, "ordinal": [2]}, "source": "handwritten_dev"}
+{"text": "сколько может стоить моя квартира", "intent": "estimate", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "оценка этого варианта", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "адекватно 1200 долларов за этот вариант?", "intent": "estimate", "slots": {"price": 1200, "currency": "usd"}, "source": "handwritten_dev"}
+{"text": "насколько цена ниже рынка у первой", "intent": "estimate", "slots": {"ordinal": [1]}, "source": "handwritten_dev"}
+{"text": "переплата большая?", "intent": "estimate", "slots": {}, "source": "handwritten_dev"}
+{"text": "что будет с ценами в джале", "intent": "forecast", "slots": {"district": ["Джал"]}, "source": "handwritten_dev"}
+{"text": "прогноз по центру на 6 месяцев", "intent": "forecast", "slots": {"district": ["Центр"], "horizon": 6}, "source": "handwritten_dev"}
+{"text": "цены вырастут?", "intent": "forecast", "slots": {}, "source": "handwritten_dev"}
+{"text": "стоит ли ждать снижения цен", "intent": "forecast", "slots": {}, "source": "handwritten_dev"}
+{"text": "что будет с ценами через полгода", "intent": "forecast", "slots": {"horizon": 6}, "source": "handwritten_dev"}
+{"text": "подорожает ли жильё в асанбае", "intent": "forecast", "slots": {"district": ["Асанбай"]}, "source": "handwritten_dev"}
+{"text": "прогноз цен на три месяца", "intent": "forecast", "slots": {"horizon": 3}, "source": "handwritten_dev"}
+{"text": "будут ли падать цены в следующем месяце", "intent": "forecast", "slots": {"horizon": 1}, "source": "handwritten_dev"}
+{"text": "куда пойдут цены на аренду", "intent": "forecast", "slots": {"deal": "rent"}, "source": "handwritten_dev"}
+{"text": "какой прогноз по тунгучу?", "intent": "forecast", "slots": {"district": ["Тунгуч"]}, "source": "handwritten_dev"}
+{"text": "квартиры подешевеют?", "intent": "forecast", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "рост цен ожидается в золотом квадрате?", "intent": "forecast", "slots": {"district": ["Золотой квадрат"]}, "source": "handwritten_dev"}
+{"text": "сколько будет стоить метр на востоке 5 через 3 месяца", "intent": "forecast", "slots": {"district": ["Восток-5"], "horizon": 3}, "source": "handwritten_dev"}
+{"text": "покупать сейчас или подождать?", "intent": "forecast", "slots": {"deal": "sale"}, "source": "handwritten_dev"}
+{"text": "как изменятся цены на жилье", "intent": "forecast", "slots": {}, "source": "handwritten_dev"}
+{"text": "прогноз", "intent": "forecast", "slots": {}, "source": "handwritten_dev"}
+{"text": "динамика цен в 12 мкр, что дальше", "intent": "forecast", "slots": {"district": ["12 мкр"]}, "source": "handwritten_dev"}
+{"text": "будет дороже к весне?", "intent": "forecast", "slots": {}, "source": "handwritten_dev"}
+{"text": "ждать ли падения на кок жаре", "intent": "forecast", "slots": {"district": ["Кок-Жар"]}, "source": "handwritten_dev"}
+{"text": "аренда подорожает через месяц?", "intent": "forecast", "slots": {"deal": "rent", "horizon": 1}, "source": "handwritten_dev"}
+{"text": "цены на квартиры в бишкеке вырастут за полгода?", "intent": "forecast", "slots": {"ptype": "apartment", "horizon": 6}, "source": "handwritten_dev"}
+{"text": "какая будет цена через 6 месяцев в центре", "intent": "forecast", "slots": {"horizon": 6, "district": ["Центр"]}, "source": "handwritten_dev"}
+{"text": "сравни первый и второй", "intent": "compare", "slots": {"ordinal": [1, 2]}, "source": "handwritten_dev"}
+{"text": "чем второй лучше третьего", "intent": "compare", "slots": {"ordinal": [2, 3]}, "source": "handwritten_dev"}
+{"text": "сравнение вариантов", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "какой из них лучше?", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "что выгоднее первая или вторая", "intent": "compare", "slots": {"ordinal": [1, 2]}, "source": "handwritten_dev"}
+{"text": "сравни эти квартиры", "intent": "compare", "slots": {"ptype": "apartment"}, "source": "handwritten_dev"}
+{"text": "в чём разница между 1 и 3 вариантом", "intent": "compare", "slots": {"ordinal": [1, 3]}, "source": "handwritten_dev"}
+{"text": "какой вариант дешевле за метр", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "что посоветуешь из показанных", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "где дешевле, джал или асанбай", "intent": "compare", "slots": {"district": ["Асанбай", "Джал"]}, "source": "handwritten_dev"}
+{"text": "сравни центр и восток 5", "intent": "compare", "slots": {"district": ["Восток-5", "Центр"]}, "source": "handwritten_dev"}
+{"text": "что лучше взять из этих", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "сравни районы тунгуч и кок жар", "intent": "compare", "slots": {"district": ["Кок-Жар", "Тунгуч"]}, "source": "handwritten_dev"}
+{"text": "разница по цене между вариантами", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "сравнить 2 и 4", "intent": "compare", "slots": {"ordinal": [2, 4]}, "source": "handwritten_dev"}
+{"text": "какой из вариантов больше по площади", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "первый или третий?", "intent": "compare", "slots": {"ordinal": [1, 3]}, "source": "handwritten_dev"}
+{"text": "какая лучше по соотношению цена качество", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "поставь варианты рядом", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "у кого этаж выше из этих двух", "intent": "compare", "slots": {}, "source": "handwritten_dev"}
+{"text": "нравится", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "вот эта подходит", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "первый нравится", "intent": "reaction", "slots": {"reaction": "like", "ordinal": [1]}, "source": "handwritten_dev"}
+{"text": "второй вариант хороший", "intent": "reaction", "slots": {"reaction": "like", "ordinal": [2]}, "source": "handwritten_dev"}
+{"text": "третья супер", "intent": "reaction", "slots": {"reaction": "like", "ordinal": [3]}, "source": "handwritten_dev"}
+{"text": "беру", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "подходит", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "класс, это то что надо", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "не подходит", "intent": "reaction", "slots": {"reaction": "dislike"}, "source": "handwritten_dev"}
+{"text": "не нравится", "intent": "reaction", "slots": {"reaction": "dislike"}, "source": "handwritten_dev"}
+{"text": "этот не то", "intent": "reaction", "slots": {"reaction": "dislike"}, "source": "handwritten_dev"}
+{"text": "первый не подходит", "intent": "reaction", "slots": {"reaction": "dislike", "ordinal": [1]}, "source": "handwritten_dev"}
+{"text": "вторая отстой", "intent": "reaction", "slots": {"reaction": "dislike", "ordinal": [2]}, "source": "handwritten_dev"}
+{"text": "этаж низкий", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_low"}, "source": "handwritten_dev"}
+{"text": "слишком низкий этаж", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_low"}, "source": "handwritten_dev"}
+{"text": "низко", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_low"}, "source": "handwritten_dev"}
+{"text": "этаж высокий", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_high"}, "source": "handwritten_dev"}
+{"text": "слишком высоко, лифта боюсь", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_high"}, "source": "handwritten_dev"}
+{"text": "дорого", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "price_high"}, "source": "handwritten_dev"}
+{"text": "слишком дорого", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "price_high"}, "source": "handwritten_dev"}
+{"text": "цена кусается", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "price_high"}, "source": "handwritten_dev"}
+{"text": "вторая дороговата", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "price_high", "ordinal": [2]}, "source": "handwritten_dev"}
+{"text": "маленькая", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "area_small"}, "source": "handwritten_dev"}
+{"text": "тесно, площадь маленькая", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "area_small"}, "source": "handwritten_dev"}
+{"text": "слишком большая", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "area_big"}, "source": "handwritten_dev"}
+{"text": "ремонт плохой", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "condition_bad"}, "source": "handwritten_dev"}
+{"text": "ремонт так себе", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "condition_bad"}, "source": "handwritten_dev"}
+{"text": "третья без ремонта не подходит", "intent": "reaction", "slots": {"reaction": "dislike", "ordinal": [3], "reason": "condition_bad"}, "source": "handwritten_dev"}
+{"text": "район не нравится", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "location_bad"}, "source": "handwritten_dev"}
+{"text": "далеко", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "location_bad"}, "source": "handwritten_dev"}
+{"text": "район плохой, далеко от центра", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "location_bad"}, "source": "handwritten_dev"}
+{"text": "панель не хочу, этот не подходит", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "material_bad"}, "source": "handwritten_dev"}
+{"text": "материал не подходит", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "material_bad"}, "source": "handwritten_dev"}
+{"text": "не подходит этаж низкий", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_low"}, "source": "handwritten_dev"}
+{"text": "первая не подходит, этаж низкий", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "floor_low", "ordinal": [1]}, "source": "handwritten_dev"}
+{"text": "четвёртый дорого", "intent": "reaction", "slots": {"reaction": "dislike", "reason": "price_high", "ordinal": [4]}, "source": "handwritten_dev"}
+{"text": "пятый вариант мимо", "intent": "reaction", "slots": {"reaction": "dislike", "ordinal": [5]}, "source": "handwritten_dev"}
+{"text": "убери этот вариант", "intent": "reaction", "slots": {"reaction": "dislike"}, "source": "handwritten_dev"}
+{"text": "это мне интересно", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "вот этот отличный", "intent": "reaction", "slots": {"reaction": "like"}, "source": "handwritten_dev"}
+{"text": "привет", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "здравствуйте", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "Добрый день!", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "салам", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "саламатсызбы", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "доброе утро", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "здрасте", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "хай", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "добрый вечер, подскажите", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "кто ты?", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "что ты умеешь?", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "спасибо", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "спасибо большое, пока", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "до свидания", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "как тобой пользоваться?", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "помощь", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "сброс", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "начнём сначала", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "начать заново", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "забудь всё", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "давай по новой", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "сбрось условия", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "очисти фильтры", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "другой поиск", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "новый поиск", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "удали все условия", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "с чистого листа", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "всё отменить", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "заново", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "обнули", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "стоп, сначала", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "хочу начать новый подбор", "intent": "reset", "slots": {}, "source": "handwritten_dev"}
+{"text": "какая завтра погода", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "расскажи анекдот", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "кто выиграл матч вчера?", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "посоветуй ресторан в центре", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "сколько будет два плюс два", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "как приготовить плов", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "напиши код на питоне", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "курс доллара сегодня", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "где купить машину до 10 тысяч", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "какой телефон лучше взять", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "ты человек?", "intent": "greeting", "slots": {}, "source": "handwritten_dev"}
+{"text": "как дела?", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "переведи на английский", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "кто президент кыргызстана", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "посоветуй фильм на вечер", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "где поесть лагман", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "сколько ехать до иссык куля", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "продам гараж", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "ищу работу в бишкеке", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "хочу купить собаку", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "у меня болит голова, что делать", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "какой сегодня день недели", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "запиши меня к врачу", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "реши уравнение", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "билеты в ош сколько стоят", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "ставка на футбол", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "lorem ipsum", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "ааааа", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "где ближайшая аптека в центре", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "нужен ноутбук до 800 долларов", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "сними мне видео", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}
+{"text": "ремонт стиральных машин", "intent": "off_topic", "slots": {}, "source": "handwritten_dev"}

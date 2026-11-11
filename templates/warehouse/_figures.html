@@ -1,0 +1,3 @@
+<div class="figures">{% for x in figures %}
+  <div class="figure"><span class="k">{{ x.k }}</span><span class="v{% if x.few %} few{% endif %}">{{ x.v }}</span>{% if x.n %}<span class="n">{{ x.n }}</span>{% endif %}</div>{% endfor %}
+</div>

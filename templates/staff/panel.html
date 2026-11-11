@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Управление{% endblock %}
+{% block head %}{% if busy or importing %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Управление данными</h1>
+  <p class="lede">Добавляйте объявления, исправляйте пропущенные и загружайте таблицы. Всё проходит ту же проверку адреса, что и данные с сайтов.</p>
+</div>
+
+<div class="figures">
+  <div class="figure"><span class="k">Активных объявлений</span><span class="v">{{ active|num }}</span><span class="n">{% for label, n in sources %}{{ label }}: {{ n|num }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="figure"><span class="k">Внесено вручную</span><span class="v">{{ manual|num }}</span><span class="n">не снимаются сами</span></div>
+  <div class="figure"><span class="k">Можно исправить</span><span class="v">{{ fixable|num }}</span><span class="n">пропущены из-за адреса</span></div>
+  <div class="figure"><span class="k">Ждут решения</span><span class="v">{{ queue|num }}</span><span class="n">очередь проверки</span></div>
+</div>
+
+<div class="tiles">
+  <a class="tile" href="{% url 'staff_add' %}"><b>Добавить объявление</b><span>Форма и точка на карте. Ответ сразу: принято или почему нет.</span></a>
+  <a class="tile" href="{% url 'staff_rejected' %}"><b>Исправить пропущенные</b><span>Объявления с сайтов, где не было номера дома. Допишите адрес, и они попадут на карту.</span></a>
+  <a class="tile" href="{% url 'staff_import' %}"><b>Загрузить таблицу</b><span>Много объявлений сразу: файл CSV из Excel.</span></a>
+  <a class="tile" href="{% url 'queue' %}"><b>Очередь проверки</b><span>Спорные дубликаты, незнакомые районы, адреса, где точка спорит с домом.</span></a>
+  <a class="tile" href="{% url 'staff_series' %}"><b>Материалы и ставки</b><span>Цены на кирпич, бетон, арматуру и цемент, учётная и ипотечная ставки. Загружено строк материалов: {{ materials|num }}.</span></a>
+  <a class="tile" href="{% url 'models' %}"><b>Переобучить модели</b><span>Когда объявлений стало заметно больше: оценка и прогноз учатся заново.</span></a>
+  <a class="tile" href="{% url 'admin:index' %}"><b>Админка Django</b><span>Все таблицы базы: изменить цену, снять объявление, править районы и ориентиры.</span></a>
+</div>
+
+<section class="block">
+  <h2>Пересчёт витрин</h2>
+  {% if busy %}<p class="notice">Идёт пересчёт, страница обновится сама.</p>{% else %}
+  <p>После каждой правки витрины, карта и дашборды пересчитываются сами. Кнопка нужна, если вы меняли записи в админке Django.</p>
+  <form method="post" action="{% url 'staff_refresh' %}">{% csrf_token %}<button class="btn btn-main">Пересчитать сейчас</button></form>
+  {% endif %}
+  {% if last_refresh %}<p class="note">Последний пересчёт: {{ last_refresh.started_at|date:"d.m.Y H:i" }}, {{ last_refresh.get_status_display|lower }}{% if last_refresh.message %}. {{ last_refresh.message }}{% endif %}</p>{% endif %}
+</section>
+{% endblock %}

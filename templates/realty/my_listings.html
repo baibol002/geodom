@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Мои объявления{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Мои объявления</h1>
+  <p class="lede">Объявление проходит ту же проверку адреса, что и объявления с сайтов, и сразу появляется на карте.</p>
+</div>
+<p><a class="btn btn-main" href="{% url 'listing_add' %}">Выставить объявление</a></p>
+{% for p in listings %}
+<section class="block my-item">
+  {% with photo=p.photos.first %}{% if photo %}<img src="{{ photo.image.url }}" alt="" class="my-photo">{% endif %}{% endwith %}
+  <div>
+    <h2><span class="pchip" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}"></span><a href="{% url 'listing' p.pk %}">{{ p.address }}</a></h2>
+    <p>{{ p.get_deal_type_display }}, {{ p.get_property_type_display|lower }}{% if p.rooms %}, комнат: {{ p.rooms }}{% endif %}, {{ p.area|num }} м²: <b>{{ p.price_usd|usd }}</b>
+      {% if p.est_diff_pct is not None %}<span class="{% if p.est_diff_pct < 0 %}good{% else %}bad{% endif %}">{% if p.est_diff_pct < 0 %}ниже{% else %}выше{% endif %} рынка на {{ p.est_diff_pct|floatformat:0|cut:"-" }}%</span>{% endif %}</p>
+    {% if not p.is_active %}<p class="notice notice-warn">Снято с карты: {% if p.geo_precision == "none" %}точка на карте спорит с адресом, объявление на проверке у администратора{% else %}объявление неактивно{% endif %}.</p>{% endif %}
+    <div class="actions">
+      <a class="btn btn-small" href="{% url 'listing_edit' p.pk %}">Изменить</a>
+      <form method="post" action="{% url 'listing_delete' p.pk %}">{% csrf_token %}<button class="btn btn-small">Удалить</button></form>
+    </div>
+  </div>
+</section>
+{% empty %}
+<section class="block"><p>У вас пока нет объявлений. Нажмите «Выставить объявление»: понадобятся адрес с номером дома, цена, площадь и точка на карте.</p></section>
+{% endfor %}
+{% endblock %}

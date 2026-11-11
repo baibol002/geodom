@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Прогноз{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Прогноз медианы цены за м²: {{ place_name }}, {{ deal_name }}</h1>
+  <p class="lede">Факт и прогноз цены предложения на 1, 3 и 6 месяцев с интервалом. Прогноз модели, не гарантия цены.</p>
+</div>
+
+<form method="get" action="{% url 'forecast' %}" class="filters">
+  <label class="field">Сделка
+    <select name="deal"><option value="sale"{% if deal == "sale" %} selected{% endif %}>Продажа</option><option value="rent"{% if deal == "rent" %} selected{% endif %}>Аренда</option></select>
+  </label>
+  <label class="field">Город, район или сота
+    <select name="place">
+      {% for group, options in places %}{% if options %}<optgroup label="{{ group }}">
+        {% for value, label in options %}<option value="{{ value }}"{% if value == place %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </optgroup>{% endif %}{% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-main">Показать</button>
+</form>
+
+{% if demo_history %}<p class="notice notice-warn">История демонстрационная: ряды сгенерированы, поэтому качество прогноза ничего не говорит о настоящем рынке.</p>{% endif %}
+{% if basis == "published" %}<p class="notice notice-warn">Предварительно: ряд восстановлен по датам публикации ещё активных объявлений, поэтому в нём есть смещение выживших. Неполный текущий месяц в ряд не входит.</p>{% endif %}
+
+{% if rows %}
+<section class="block">
+  <h2>{{ chart_title }}</h2>
+  <p class="note"><strong>Качество:</strong> {{ quality }}</p>
+  <p class="note">Алгоритм: {{ algorithm }}. Версия модели: {{ rows.0.model_version }}. Оценка модели, не гарантия цены.</p>
+  {% include "includes/chart.html" with svg=svg source="fact_monthly_price и fact_forecast" asof=rows.0.created_on columns=chart_columns rows=chart_rows %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Месяц</th><th class="num">Горизонт, мес.</th><th class="num">Прогноз, {{ unit }}</th><th class="num">Нижняя граница</th><th class="num">Верхняя граница</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td>{{ r.target_month|date:"m.Y" }}</td><td class="num">{{ r.horizon }}</td><td class="num">{{ r.ppm2_pred|num:1 }}</td><td class="num">{{ r.ppm2_low|num:1 }}</td><td class="num">{{ r.ppm2_high|num:1 }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% else %}
+<section class="block">
+  <h2>Прогноза для этой ячейки нет</h2>
+  <p class="notice">{{ reason }}</p>
+  {% if svg %}{% include "includes/chart.html" with title="Что известно: факт по месяцам" svg=svg source="fact_monthly_price" columns=chart_columns rows=chart_rows %}{% else %}<p class="few">Нет данных: в ряду нет месяцев с 5 и более объявлениями.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>Какие алгоритмы проверялись и насколько они точны</h2>
+  {% if rating %}
+  <p class="note">Ошибка sMAPE в процентах на скользящей проверке: чем меньше, тем лучше. Уровень: {% if scope == "city" %}город{% elif scope == "district" %}районы{% else %}соты{% endif %}. Прочерк значит, что точек проверки на этот горизонт нет.</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Алгоритм</th><th class="num">sMAPE, 1 мес.</th><th class="num">sMAPE, 3 мес.</th><th class="num">sMAPE, 6 мес.</th><th class="num">MASE</th><th class="num">Покрытие, %</th><th class="num">Точек</th></tr></thead>
+    <tbody>{% for r in rating %}<tr{% if r.picked %} class="picked"{% endif %}><td>{{ r.name }}{% if r.picked %} (выбран){% endif %}</td><td class="num">{{ r.h1|num:2 }}</td><td class="num">{{ r.h3|num:2 }}</td><td class="num">{{ r.h6|num:2 }}</td><td class="num">{{ r.mase|num:2 }}</td><td class="num">{{ r.coverage|num:1 }}</td><td class="num">{{ r.n|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if scope == "city" %}<p class="note">Цель для города: на 3 месяца на {{ target|num }}% лучше наивного. Факт: {% if gain is not None %}{{ gain|num:1 }}%{% else %}не измерено, точек проверки мало{% endif %}.</p>{% endif %}
+  {% else %}
+  <p class="few">Нет данных: для этого уровня проверка не проводилась.</p>
+  {% endif %}
+  {% if version.notes %}<p class="note">{{ version.notes }}</p>{% endif %}
+</section>
+
+<section class="block">
+  <h2>Что, как и зачем</h2>
+  {% include "includes/explain.html" with what="Сплошная линия: медиана цены за м² по месяцам. Пунктир: прогноз, закрашенная полоса: интервал, в который должно попадать примерно 8 значений из 10." how="Каждый алгоритм много раз прогнозирует прошлое, видя только то, что было известно на тот момент. Наивный прогноз говорит: будет как в последнем месяце. Модель публикуется, только если на этой проверке она точнее наивного. Ширина интервала берётся из её ошибок на проверке." why="Прогноз показывает направление цены предложения и то, насколько ему можно верить. Если лучшего наивного прогноза нет, страница говорит об этом прямо, а не показывает красивую кривую." %}
+</section>
+{% endblock %}

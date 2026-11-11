@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Качество данных{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Качество данных: что просмотрено, что принято и почему отброшено</h1>
+  <p class="lede">На карту попадает только объявление с адресом дома и проверенной точкой. Здесь видно, сколько объявлений это правило отсеивает и насколько можно доверять оставшимся.</p>
+</div>
+<form class="filters" method="get">
+  {% if dates %}
+  <label class="field">Дата
+    <select name="date">{% for d in dates %}<option value="{{ d|date:'Y-m-d' }}"{% if d == day %} selected{% endif %}>{{ d|date:"d.m.Y" }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">Пропуски
+    <select name="window"><option value="day"{% if window == "day" %} selected{% endif %}>за день</option><option value="week"{% if window == "week" %} selected{% endif %}>за неделю</option></select>
+  </label>
+  <button class="btn btn-main">Показать</button>
+  {% endif %}
+  <span class="asof">{% if day %}данные на {{ day|date:"d.m.Y" }} · {% endif %}<a href="{{ all_csv }}">Скачать CSV</a>{% if user.is_staff %} · <a href="{% url 'queue' %}">Очередь проверки</a>{% endif %}</span>
+</form>
+
+{% if not q %}
+<p class="notice">Нет данных: показатели появятся, когда в базе будут объявления.</p>
+{% else %}
+{% include "warehouse/_figures.html" %}
+{% if drift_warn %}<p class="notice notice-warn">Обнаружен дрейф распределения. Модель оценки училась на других данных и могла устареть: проверьте её на странице моделей и переобучите при необходимости.</p>{% endif %}
+{% if collect_off %}<p class="notice">Сбор объявлений выключен: соглашения сайтов запрещают автоматический сбор без письменного разрешения. Цифры относятся к разовой выборке, ежедневного обновления нет.</p>{% endif %}
+
+<section class="block">
+  <h2>Правило адреса: {{ viewed_window|num }} просмотрено, {{ total_window|num }} отброшено</h2>
+  <p>Объявление принимается, если есть улица и номер дома и точка не расходится с домом больше чем на {{ threshold }} м. Если указана только улица, точка продавца должна лежать у этой улицы, тогда точность помечается как «только улица». Отброшенное не удаляется молча: у каждого пропуска записана причина. {% if window == "day" %}Принято за день: {{ accepted|num }}.{% endif %}</p>
+  {% include "warehouse/_chart.html" with c=reasons what="Сколько объявлений пропущено по каждой причине." how="Журнал пропусков за выбранный срок. Доля считается от всех просмотренных объявлений: принятых и отброшенных." why="Главный показатель цены этого правила: мы теряем много объявлений, зато каждая точка на карте стоит на настоящем адресе." %}
+  {% include "warehouse/_table.html" with t=reasons.table %}
+</section>
+
+<section class="block">
+  <h2>Источники и свежесть</h2>
+  <p>Свежесть: сколько часов прошло от последнего успешного сбора до расчёта метрик.</p>
+  {% include "warehouse/_table.html" with t=sources %}
+  {% include "includes/explain.html" with what="Сколько объявлений дал каждый источник и какая доля прошла проверку." how="Просмотрено = принято + отброшено. Свежесть читается из журнала запусков сбора." why="Сразу видно, какой источник почти не указывает адрес, и когда данные устарели." %}
+</section>
+
+<section class="block">
+  <h2>Полнота полей</h2>
+  {% include "warehouse/_chart.html" with c=completeness what="Какая доля принятых объявлений заполнила поле." how="Пустое значение и «не указан» считаются пропуском. Цена и площадь равны 100%: без них объявление не принимается и уходит в пропуски." why="Показывает, каким признакам модели можно верить: признак, заполненный у половины объявлений, работает хуже." %}
+</section>
+
+<section class="block">
+  <h2>{{ drift_title }}</h2>
+  {% include "warehouse/_table.html" with t=drift %}
+  {% include "includes/explain.html" with what="Изменилось ли распределение цены за м² и площади за последнюю неделю по сравнению с четырьмя предыдущими." how="Тест Колмогорова — Смирнова, отдельно для продажи и аренды. Порог: p меньше 0,01. Нужно не меньше 30 объявлений в каждом окне, иначе статус «мало данных»: это значит «не проверено», а не «дрейфа нет»." why="Модель училась на старом рынке; если рынок сдвинулся, её оценкам нельзя верить как прежде." %}
+</section>
+
+<section class="block">
+  <h2>Очереди проверки</h2>
+  {% include "warehouse/_table.html" with t=queues %}
+  {% if user.is_staff %}<p><a href="{% url 'queue' %}">Открыть очередь проверки</a></p>{% else %}<p class="note">Решения принимает сотрудник после входа.</p>{% endif %}
+</section>
+
+<section class="block">
+  <h2>История метрик</h2>
+  {% include "warehouse/_chart.html" with c=history what="Как менялись доли надёжных координат, дубликатов и выбросов." how="По одному значению на день из таблицы метрик." why="Резкое изменение обычно значит, что источник поменял разметку, а не что рынок изменился." %}
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>Статус потоков</h2>
+  {% if airflow.dags %}
+  <p>Airflow отвечает. Потоков: {{ airflow.dags|length }}.</p>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Поток</th><th>Состояние</th></tr></thead><tbody>{% for d in airflow.dags %}<tr><td>{{ d.id }}</td><td>{% if d.paused %}на паузе{% else %}работает{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% elif airflow.error %}
+  <p class="notice notice-warn">Airflow настроен, но не ответил ({{ airflow.error }}). Ниже журнал запусков из базы.</p>
+  {% else %}
+  <p>Airflow в простом запуске не используется, статус читается из журнала запусков.</p>
+  {% endif %}
+  {% include "warehouse/_table.html" with t=runs %}
+  {% include "includes/explain.html" with what="Как завершился последний запуск каждого шага конвейера." how="Каждая команда пишет строку в журнал: статус, число строк, сообщение." why="Если шаг упал, сайт продолжает работать на старых данных; журнал показывает, что случилось и когда." %}
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ title }} | GeoDom{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">GeoDom: управление</a></div>{% endblock %}
+{% block extrastyle %}{{ block.super }}<style>
+:root { --primary: #0b6e61; --secondary: #07332e; --accent: #ffc53d; --primary-fg: #fff; --header-bg: #07332e; --header-link-color: #fff; --breadcrumbs-bg: #0a4840; --link-fg: #0b6e61; --link-hover-color: #d04415; --button-bg: #0b6e61; --button-hover-bg: #07332e; --default-button-bg: #d04415; --default-button-hover-bg: #ad3610; --selected-row: #ecf9f5; }
+</style>{% endblock %}
+{% block userlinks %}<a href="{% url 'staff' %}">Управление данными</a> / <a href="{% url 'map' %}">На сайт</a> / {{ block.super }}{% endblock %}
+{% block nav-global %}{% endblock %}

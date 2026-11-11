@@ -1,0 +1,25 @@
+{% extends "warehouse/_market_base.html" %}
+{% block screen_title %}Сравнение{% endblock %}
+{% block heading %}Сравнение районов и сот: {{ f.deal_word }}{% endblock %}
+{% block lede %}Отметьте от 2 до 5 мест и нажмите «Показать»: ключевые показатели окажутся в одной таблице.{% endblock %}
+{% block extra_filters %}
+  {% if f.key %}
+  <input type="hidden" name="by" value="{{ by }}">
+  <fieldset class="pick">
+    <legend>{% if by == "hex" %}Соты r8 от 5 объявлений, самые крупные{% else %}Районы{% endif %}: <a href="?deal={{ f.deal }}&amp;ptype={{ f.ptype }}&amp;by=district"{% if by == "district" %} class="on"{% endif %}>районы</a> · <a href="?deal={{ f.deal }}&amp;ptype={{ f.ptype }}&amp;by=hex"{% if by == "hex" %} class="on"{% endif %}>соты</a></legend>
+    <div class="checks">{% for code, label in options %}<label><input type="checkbox" name="item" value="{{ code }}"{% if code in chosen %} checked{% endif %}> {{ label }}</label>{% empty %}<span class="few">Выбирать не из чего.</span>{% endfor %}</div>
+  </fieldset>
+  {% endif %}
+{% endblock %}
+{% block screen %}
+{% if too_many %}<p class="notice notice-warn">Отмечено больше пяти мест: показаны первые пять.</p>{% endif %}
+{% if ask %}
+<p class="notice">Отмечено мест: {{ chosen|length }}. Для сравнения нужно хотя бы два.</p>
+{% else %}
+<section class="block">
+  <h2>Выбранные места рядом</h2>
+  {% include "warehouse/_table.html" with t=table %}
+  {% include "warehouse/_chart.html" with c=chart what="Медиана и квартили цены за м² в выбранных местах." how="Значения витрин за дату данных. Там, где меньше 5 объявлений, вместо числа стоит «мало данных»." why="Инвестор или покупатель видит разницу между конкретными местами, а не средний рейтинг всего города." %}
+</section>
+{% endif %}
+{% endblock %}

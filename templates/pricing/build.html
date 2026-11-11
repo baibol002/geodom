@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Стоимость строительства{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Сколько стоит построить дом</h1>
+  <p class="lede">Расчёт материалов по размеру дома и ценам из открытых источников, и сравнение с тем, сколько по оценке модели стоит готовый дом в том же месте.</p>
+</div>
+
+<section class="block">
+<div class="estimate-layout">
+  <form method="post" class="estimate-form">{% csrf_token %}
+    {% for field in form.visible_fields %}
+      {% if field.name == "windows" %}<p class="wide note"><b>Этапы без открытых цен.</b> Впишите суммы из смет подрядчиков: без них в итоге только коробка.</p>{% endif %}
+      <label class="field">{{ field.label }}{{ field }}{% if field.errors %}<span class="bad">{{ field.errors.0 }}</span>{% endif %}</label>
+    {% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    <p class="wide note">Точка на карте нужна для сравнения с ценой готового дома.</p>
+    <p class="wide"><button class="btn btn-main">Посчитать</button></p>
+  </form>
+  <div class="map-inline" id="pick-map"></div>
+</div>
+</section>
+
+{% if est %}
+<div class="figures" style="margin-top:20px">
+  <div class="figure"><span class="k">Коробка: материалы и кладка</span><span class="v">{{ est.low|range_to:est.high }}</span><span class="n">сом, стены: {{ est.wall|lower }}</span></div>
+  <div class="figure"><span class="k">За м² по этому расчёту</span><span class="v">{{ est.per_m2_low|num }}–{{ est.per_m2_high|num }}</span><span class="n">сом</span></div>
+  <div class="figure"><span class="k">Со всеми вашими суммами{% if land %} и участком{% endif %}</span><span class="v">{{ build_low|range_to:build_high }}</span><span class="n">сом, около ${{ build_low|usd_from_kgs:rate|num }}–{{ build_high|usd_from_kgs:rate|num }}</span></div>
+  <div class="figure"><span class="k">Готовый дом по модели</span>{% if ready %}<span class="v">{{ ready.total|mln }}</span><span class="n">сом, интервал {{ ready.low|range_to:ready.high }}</span>{% else %}<span class="v few">нет оценки</span><span class="n">{{ problem }}</span>{% endif %}</div>
+</div>
+
+{% if verdict %}
+<p class="notice {% if verdict.cheaper %}notice-good{% else %}notice-warn{% endif %}"><b>{% if verdict.cheaper %}Построить дешевле, чем купить готовый, примерно на {{ verdict.gap|floatformat:0 }}%{% else %}Купить готовый дешевле, чем построить, примерно на {{ verdict.gap|floatformat:0 }}%{% endif %}.</b> Сравнивается середина расчёта с оценкой модели; оценка модели, не гарантия цены.</p>
+{% elif ready %}
+<p class="notice">Чтобы сравнить «построить или купить», нужны все суммы: {% if est.missing %}цены {{ est.missing|join:", "|lower }} не найдены в открытых источниках; {% endif %}{% if est.not_given %}не вписаны: {{ est.not_given|join:", "|lower }}{% endif %}{% if not land %}{% if est.not_given %}; {% endif %}не указан участок{% endif %}.</p>
+{% endif %}
+
+<section class="block">
+  <h2>Из чего складывается цена</h2>
+  {% if est.missing %}<p class="notice notice-warn">Не вошло в итог: {{ est.missing|join:", "|lower }}. Открытых бишкекских цен на это не нашлось; администратор может вписать цену в админке, раздел «Цены для расчёта стройки».</p>{% endif %}
+  <div class="chart-row"><div class="chart-main">
+    {% include "includes/chart.html" with title="Самые крупные статьи расходов" svg=chart source="цены из источников ниже, объёмы по размерам дома" %}
+  </div>
+  {% include "includes/explain.html" with what="Сколько стоит каждая статья расходов: точка — середина, полоса — от самой низкой до самой высокой найденной цены." how="Объём материала считается по площади, этажности и толщине стен, затем умножается на цену за единицу." why="Видно, какие статьи дают основную часть расходов и где разброс цен сильнее всего меняет итог." %}
+  </div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Статья</th><th class="num">Количество</th><th class="num">Цена за единицу, сом</th><th class="num">Сумма, сом</th><th>Источник</th></tr></thead>
+    <tbody>{% for r in est.lines %}<tr>
+      <td>{{ r.name }}</td>
+      <td class="num">{% if r.qty is not None %}{{ r.qty|num }} {{ r.unit }}{% else %}—{% endif %}</td>
+      <td class="num">{% if r.qty is not None %}{{ r.price_low|num:1 }}{% if r.price_high != r.price_low %}–{{ r.price_high|num:1 }}{% endif %}{% else %}—{% endif %}</td>
+      <td class="num">{{ r.low|num }}{% if r.high != r.low %}–{{ r.high|num }}{% endif %}</td>
+      <td>{% if r.url %}<a href="{{ r.url }}" rel="noopener nofollow" target="_blank">{{ r.source }}</a>{% else %}{{ r.source }}{% endif %}{% if r.as_of %}, {{ r.as_of }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="note">{{ est.notes|join:". " }}.</p>
+</section>
+
+<section class="block">
+  <h2>Сравнение со статистикой</h2>
+  <p>Средняя фактическая стоимость одного квадратного метра по данным Нацстаткома. Расчёт выше включает только то, что в нём перечислено, поэтому без отделки и инженерии он будет ниже.</p>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Показатель</th><th class="num">Сом за м²</th><th class="num">Ваш расчёт к нему</th><th>Источник</th></tr></thead>
+    <tbody>{% for name, value, diff, src, url in per_m2 %}<tr><td>{{ name }}</td><td class="num">{{ value|num }}</td><td class="num">{{ diff|spct }}</td><td><a href="{{ url }}" rel="noopener nofollow" target="_blank">{{ src }}</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>Допущения расчёта</h2>
+  <p>Дом считается с квадратным планом, ленточным фундаментом, монолитными перекрытиями и скатной кровлей. Эти числа можно оспорить: они заданы в одном месте кода и показаны здесь целиком.</p>
+  <div class="table-wrap"><table class="data"><tbody>{% for key, value, label in assumptions %}<tr><td>{{ label }}</td><td class="num">{{ value }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if houses < 100 %}<p class="note">Для сравнения с готовым домом модель учится на объявлениях о продаже домов, а их в базе {{ houses|num }}: оценка дома менее точна, чем оценка квартиры.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}{% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Оценка цены{% endblock %}
+{% block content %}
+{% include "ai/_tabs.html" %}
+<div class="page-head">
+  <h1>Оценка цены объекта по объявлениям рынка</h1>
+  <p class="lede">Укажите параметры и точку на карте: модель назовёт цену за м², общую цену и интервал, в который такие объекты попадают примерно в 8 случаях из 10. Это оценка модели, не гарантия цены.</p>
+</div>
+
+{% if problem %}<p class="notice notice-warn">{{ problem }}</p>{% endif %}
+
+{% if result %}
+<section class="block" id="result">
+  <h2>Оценка: {{ result.total|usd }}{% if result.deal == "rent" %} в месяц{% endif %}, интервал {{ result.total_low|usd }}–{{ result.total_high|usd }}</h2>
+  <p class="note">Оценка модели, не гарантия цены. Цены в обучении взяты из объявлений: это цены предложения, а не сделок.</p>
+  <div class="figures">
+    <div class="figure"><span class="k">Цена за м²</span><span class="v">{{ result.ppm2|num }}</span><span class="n">{{ result.deal|ppm2_unit }}</span></div>
+    <div class="figure"><span class="k">Интервал 80%, за м²</span><span class="v">{{ result.low|num }}–{{ result.high|num }}</span><span class="n">{{ result.deal|ppm2_unit }}</span></div>
+    <div class="figure"><span class="k">Медиана соты</span>
+      {% if result.hex_median and result.hex_median.count >= 5 %}<span class="v">{{ result.hex_median.median|num }}</span><span class="n">{{ result.deal|ppm2_unit }}, объявлений: {{ result.hex_median.count }}</span>
+      {% else %}<span class="v few">мало данных</span><span class="n">в соте меньше 5 объявлений</span>{% endif %}
+    </div>
+    <div class="figure"><span class="k">Указанная цена к оценке</span>
+      {% if result.diff_pct is not None %}<span class="v">{{ result.diff_pct|spct }}</span><span class="n">{% if result.diff_pct > 0 %}дороже оценки{% elif result.diff_pct < 0 %}дешевле оценки{% else %}совпадает с оценкой{% endif %}, цена {{ result.price|usd }}</span>
+      {% else %}<span class="v few">цена не указана</span><span class="n">укажите её в форме</span>{% endif %}
+    </div>
+  </div>
+  {% include "includes/chart.html" with title=chart.title svg=chart.svg source="вклад признаков модели, значения SHAP" columns=chart_columns rows=chart.rows %}
+  <p class="note">Район точки: {% if result.district %}{{ result.district }}{% else %}не определён{% endif %}. Версия модели: {{ result.version }}.</p>
+  {% include "includes/explain.html" with what="На сколько процентов каждый признак сдвигает эту оценку от среднего уровня модели: красные столбцы поднимают цену, синие опускают." how="Модель LightGBM раскладывает свой ответ на вклады признаков (значения SHAP). Вклады считаются в логарифме цены, поэтому они перемножаются, а не складываются." why="Видно, из чего сложилась цена: можно проверить, что оценка держится на ремонте и месте, а не на случайности." %}
+</section>
+{% endif %}
+
+<section class="block">
+  <h2>Параметры объекта</h2>
+  <div class="estimate-layout">
+    <form method="post" action="{% url 'estimate' %}#result" class="estimate-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<p class="notice notice-warn">{{ form.non_field_errors.0 }}</p>{% endif %}
+      {% for field in form %}
+      <label class="field"><span>{{ field.label }}</span>{{ field }}{% for e in field.errors %}<span class="bad">{{ e }}</span>{% endfor %}</label>
+      {% endfor %}
+      <p class="note wide">Широта и долгота заполняются щелчком по карте.</p>
+      <p class="wide"><button class="btn btn-main">Оценить</button></p>
+    </form>
+    <div class="map-inline" id="pick-map"></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2>Тренд и сравнение районов</h2>
+  <form method="get" class="actions"><label class="field">Район
+    <select name="district">{% for d in districts %}<option value="{{ d }}"{% if d == district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+    <button class="btn">Показать</button></form>
+  {% if preliminary %}<p class="notice notice-warn">Ряд предварительный: он восстановлен по датам публикации объявлений, ежедневных снимков пока мало.</p>{% endif %}
+  <div class="columns">
+    <div>{% include "includes/chart.html" with title="Как менялась цена за м² в районе" svg=trend source="витрина fact_monthly_price" %}</div>
+    <div>{% include "includes/chart.html" with title="Где дороже, где дешевле" svg=compare source="активные объявления продажи, районы от 5 объявлений" %}</div>
+  </div>
+</section>
+{% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}
+{% endblock %}

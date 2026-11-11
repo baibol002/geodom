@@ -1,0 +1,10 @@
+{# Сохранение текущих фильтров (FR-16), только при входе. Параметры: query, here. #}
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'search_save' %}" class="save-search">
+  {% csrf_token %}
+  <input type="hidden" name="query" value="{{ query }}">
+  <input type="hidden" name="next" value="{{ here }}">
+  <input type="text" name="name" maxlength="120" placeholder="Название поиска" aria-label="Название поиска">
+  <button class="btn btn-small">Сохранить поиск</button>
+</form>
+{% endif %}

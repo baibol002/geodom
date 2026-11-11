@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Избранное{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Избранное и сохранённые поиски</h1>
+  <p class="lede">Видно только вам. Объявление добавляется кнопкой на его карточке, поиск сохраняется на карте и в списке.</p>
+</div>
+
+<section class="block">
+  <h2>Объявления</h2>
+  {% if items %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Адрес</th><th>Район</th><th class="num">Площадь, м²</th><th class="num">Цена, $</th><th class="num">Цена за м²</th><th class="num">Отклонение от оценки</th><th></th></tr></thead>
+    <tbody>{% for p in items %}<tr>
+      <td><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a>{% if not p.is_active %} <span class="tag tag-mute">снято</span>{% endif %}</td>
+      <td>{{ p.district|default:"—" }}</td>
+      <td class="num">{{ p.area|num }}</td>
+      <td class="num">{{ p.price_usd|usd }}</td>
+      <td class="num">{{ p.price_per_m2|num }} {{ p.deal_type|ppm2_unit }}</td>
+      <td class="num">{{ p.est_diff_pct|spct }}</td>
+      <td><form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small">Убрать</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p>Пока пусто.</p>
+  {% endif %}
+</section>
+
+<section class="block">
+  <h2>Сохранённые поиски</h2>
+  {% if searches %}
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Поиск</th><th>Открыть</th><th></th></tr></thead>
+    <tbody>{% for s in searches %}<tr>
+      <td>{{ s.name }}</td>
+      <td><a href="{% url 'map' %}?{{ s.query }}">на карте</a> · <a href="{% url 'listings' %}?{{ s.query }}">списком</a></td>
+      <td><form method="post" action="{% url 'search_delete' s.pk %}">{% csrf_token %}<button class="btn btn-small">Удалить</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p>Пока пусто.</p>
+  {% endif %}
+</section>
+{% endblock %}

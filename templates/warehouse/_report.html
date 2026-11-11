@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ report_title }}{% endblock %}
+{% block content %}
+<nav class="tabs">{% for s, title, about in reports %}<a href="{% url 'report' s %}"{% if s == slug %} class="on"{% endif %}>{{ title }}</a>{% endfor %}</nav>
+<article class="report">
+  <div class="page-head">
+    <h1>{{ report_title }}</h1>
+    <p class="lede">{% block lede %}{% endblock %}</p>
+    {% if tables %}<p class="asof"><a class="btn btn-small" href="{{ all_csv }}">Скачать CSV</a></p>{% endif %}
+  </div>
+  <section class="block"><h2>Что это</h2>{% block what %}{% endblock %}</section>
+  <section class="block"><h2>Как получено</h2>{% block how %}{% endblock %}</section>
+  <section class="block"><h2>Зачем</h2>{% block why %}{% endblock %}</section>
+  <section class="block"><h2>Что вышло</h2>{% block result %}{% endblock %}</section>
+  <section class="block"><h2>В каких пределах можно верить</h2>{% block trust %}{% endblock %}</section>
+</article>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Помощник{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Подбор жилья в диалоге</h1>
+  <p class="lede">Опишите, что ищете, обычными словами. Программа задаёт по одному вопросу, подбирает объявления из базы и объясняет, почему вариант подходит.</p>
+</div>
+<div class="chat">
+  <section>
+    <div class="dialog">
+      <div class="say say-bot"{% if not history %} id="last"{% endif %}><b>Помощник</b>{{ intro }}</div>
+      {% for m in history %}
+      <div class="say {% if m.role == 'user' %}say-user{% else %}say-bot{% endif %}"{% if forloop.last %} id="last"{% endif %}><b>{% if m.role == 'user' %}Вы{% else %}Помощник{% endif %}</b>{{ m.text|linebreaksbr }}</div>
+      {% endfor %}
+    </div>
+    <form method="post" class="chat-form">{% csrf_token %}
+      <input type="hidden" name="action" value="say">
+      <label class="field"><span>Ваше сообщение</span>
+        <input type="text" name="message" maxlength="500" required autocomplete="off" placeholder="Например: куплю двушку в Джале до 90 тысяч"></label>
+      <button class="btn btn-main">Отправить</button>
+    </form>
+
+    <h2 class="chat-h">Условия поиска</h2>
+    {% if conditions %}
+    <ul class="conds">
+      {% for c in conditions %}
+      <li><span>{{ c.label }}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="drop"><input type="hidden" name="key" value="{{ c.key }}"><button class="linklike">снять</button></form></li>
+      {% endfor %}
+    </ul>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reset"><button class="btn btn-small">Сбросить всё</button></form>
+    {% else %}
+    <p class="chat-note">Условий пока нет. Они появятся здесь, как только вы что-нибудь напишете.</p>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <h2 class="chat-h">Запоминать условия</h2>
+    <form method="post" class="profile-form">{% csrf_token %}
+      <input type="hidden" name="action" value="profile">
+      <label class="checkline"><input type="checkbox" name="consent" value="1"{% if from_profile %} checked{% endif %}> Сохранять условия между посещениями. Хранятся только условия и реакции, без имени.</label>
+      <button class="btn btn-small">Сохранить выбор</button>
+    </form>
+    {% if from_profile %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_profile"><button class="linklike">Удалить профиль и диалоги</button></form>
+    {% endif %}
+    {% endif %}
+  </section>
+
+  <section>
+    <div id="chat-map" class="map-inline"></div>
+    {% if options %}
+    <p class="chat-note">На карте показанные варианты; щелчок открывает объявление. Цены взяты из объявлений, это цены предложения. {{ note }}</p>
+    {% for o in options %}
+    <article class="option">
+      <h3><span class="pchip" style="--c:{{ o.price_per_m2|price_color:o.deal_type }}" title="цена за м² среди объявлений: зелёный — дешевле, красный — дороже"></span>{{ o.number }}. <a href="{{ o.url }}">{{ o.title }}</a></h3>
+      <p class="option-facts">{% if o.district %}{{ o.district }}{% if o.district_approx %} (приближённо){% endif %} · {% endif %}{{ o.price_usd|usd }} · {{ o.price_per_m2|num }} {{ o.deal_type|ppm2_unit }} · {{ o.area|num }} м²{% if o.rooms %} · комнат: {{ o.rooms }}{% endif %}{% if o.floor %} · этаж {{ o.floor }}{% if o.floors_total %} из {{ o.floors_total }}{% endif %}{% endif %}</p>
+      <p class="option-est {% if o.est_diff_pct is None %}few{% elif o.est_diff_pct < 0 %}good{% else %}bad{% endif %}">{{ o.est_label }}</p>
+      {% if o.why %}<p class="option-why">Почему подходит: {{ o.why|join:"; " }}.</p>{% endif %}
+      <div class="option-actions">
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="like"><input type="hidden" name="property_id" value="{{ o.id }}"><button class="btn btn-small"{% if o.liked %} disabled{% endif %}>{% if o.liked %}Отмечено{% else %}Нравится{% endif %}</button></form>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="dislike"><input type="hidden" name="property_id" value="{{ o.id }}">
+          <select name="reason" aria-label="Причина">{% for code, label in reasons %}<option value="{{ code }}"{% if code == 'other' %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="btn btn-small">Не подходит</button></form>
+      </div>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="chat-note">Варианты появятся на карте и под ней после первого подходящего запроса.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ points|json_script:"chat-points" }}
+{% include "includes/map.html" with map_id="chat-map" points="chat-points" fit=1 %}
+{% endblock %}

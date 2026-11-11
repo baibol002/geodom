@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Исправить адрес{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Исправить адрес</h1>
+  <p class="lede">{{ row.get_reason_display }}. {{ row.detail }}</p>
+</div>
+<p class="crumbs"><a href="{% url 'staff_rejected' %}">Пропущенные объявления</a></p>
+<section class="block">
+<div class="estimate-layout">
+  <div>
+    {% if raw %}
+    <h2>{{ raw.title|default:"Без названия" }}</h2>
+    <dl class="spec">
+      <dt>Адрес в объявлении</dt><dd>{{ row.address_raw|default:"не указан" }}</dd>
+      {% if raw.price %}<dt>Цена</dt><dd>{{ raw.price|num }} {{ raw.currency }}</dd>{% endif %}
+      {% if raw.area %}<dt>Площадь</dt><dd>{{ raw.area|num }} м²</dd>{% endif %}
+      {% if raw.rooms %}<dt>Комнат</dt><dd>{{ raw.rooms }}</dd>{% endif %}
+      {% if raw.floor %}<dt>Этаж</dt><dd>{{ raw.floor }}{% if raw.floors_total %} из {{ raw.floors_total }}{% endif %}</dd>{% endif %}
+    </dl>
+    {% if row.url %}<p class="crumbs"><a href="{{ row.url }}" rel="noopener nofollow" target="_blank">Открыть оригинал</a></p>{% endif %}
+    {% if raw.description %}<p class="seller-text">{{ raw.description|truncatechars:700 }}</p>{% endif %}
+    {% endif %}
+    <form method="post" class="estimate-form">{% csrf_token %}
+      {% if form.non_field_errors %}<div class="notice notice-warn wide"><b>Пока не принято.</b> {{ form.non_field_errors.0 }}</div>{% endif %}
+      {% for field in form.visible_fields %}<label class="field">{{ field.label }}{{ field }}{% if field.errors %}<span class="bad">{{ field.errors.0 }}</span>{% endif %}</label>{% endfor %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      <p class="wide"><button class="btn btn-main">Принять с этим адресом</button></p>
+    </form>
+  </div>
+  <div class="map-inline" id="pick-map"></div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}{% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}{% endblock %}

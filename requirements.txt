@@ -1,0 +1,23 @@
+Django>=5.2,<6
+djangorestframework>=3.16
+whitenoise>=6.7
+requests>=2.32
+psycopg[binary]>=3.2
+h3>=4.1
+pandas>=2.2
+numpy>=2.0
+pyarrow>=17
+scipy>=1.14
+scikit-learn>=1.5
+lightgbm>=4.5
+statsmodels>=0.14
+joblib>=1.4
+matplotlib>=3.9
+Pillow>=10
+pymorphy3>=2.0
+rapidfuzz>=3.9
+mlflow-skinny>=2.17
+
+# Свои ИИ-модели (фото, чат, генерация). Тяжёлые, ставятся отдельно, нужна видеокарта NVIDIA, см. README:
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# pip install transformers peft accelerate datasets bitsandbytes diffusers safetensors opencv-python-headless
