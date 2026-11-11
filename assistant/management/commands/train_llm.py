@@ -31,6 +31,20 @@ def assistant_spans(tokenizer, messages, train_from):
     return full, spans
 
 
+def answer_loss(model, inputs, num_items=None):
+    """Ошибка только на ответах помощника. Обычный расчёт строит вероятности 152 тысяч слов словаря
+    для всех ~1500 позиций диалога (около 2,5 ГБ на диалог); здесь словарь считается только там,
+    где модель учится, это десятая часть позиций. Памяти и времени уходит в разы меньше."""
+    import torch.nn.functional as F
+    causal = model.get_base_model()
+    hidden = causal.model(input_ids=inputs["input_ids"], attention_mask=inputs["attention_mask"]).last_hidden_state
+    labels = inputs["labels"][:, 1:]
+    keep = labels != -100
+    logits = causal.lm_head(hidden[:, :-1][keep]).float()
+    total = F.cross_entropy(logits, labels[keep], reduction="sum")
+    return total / (num_items if num_items else keep.sum().clamp(min=1))
+
+
 def encode(tokenizer, row, limit):
     text, spans = assistant_spans(tokenizer, row["messages"], row["train_from"])
     if not spans:
@@ -59,7 +73,7 @@ class Command(BaseCommand):
     def handle(self, *args, **o):
         import torch
         from datasets import Dataset
-        from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+        from peft import LoraConfig, get_peft_model
         from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, DataCollatorForSeq2Seq, Trainer,
                                   TrainingArguments)
 
@@ -83,7 +97,8 @@ class Command(BaseCommand):
         quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
                                    bnb_4bit_compute_dtype=torch.bfloat16)
         model = AutoModelForCausalLM.from_pretrained(o["base"], quantization_config=quant, dtype=torch.bfloat16, device_map={"": 0})
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
         model = get_peft_model(model, LoraConfig(r=o["rank"], lora_alpha=o["rank"] * 2, lora_dropout=0.05, task_type="CAUSAL_LM",
                                                  target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
         trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -96,8 +111,14 @@ class Command(BaseCommand):
             lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, bf16=True, optim="adamw_torch",  # paged-оптимизатор на Windows роняет драйвер (UVM)
             gradient_checkpointing=True, train_sampling_strategy="group_by_length", logging_steps=10, eval_strategy="steps", eval_steps=100,
             save_strategy="steps", save_steps=100, save_total_limit=2, load_best_model_at_end=True, metric_for_best_model="eval_loss",
-            report_to=[], dataloader_num_workers=0, remove_unused_columns=False)
-        trainer = Trainer(model=model, args=arguments, train_dataset=train, eval_dataset=valid,
+            report_to=[], dataloader_num_workers=0, remove_unused_columns=False, prediction_loss_only=True)
+
+        class AnswerTrainer(Trainer):
+            def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+                loss = answer_loss(model, inputs, num_items_in_batch)
+                return (loss, {}) if return_outputs else loss
+
+        trainer = AnswerTrainer(model=model, args=arguments, train_dataset=train, eval_dataset=valid,
                           data_collator=DataCollatorForSeq2Seq(tokenizer, padding=True, label_pad_token_id=-100))
         started = time.time()
         trainer.train()

@@ -23,6 +23,11 @@ TRIGGER = "gdm renovation"
 CLIP = "openai/clip-vit-base-patch32"
 
 
+def vector(output):
+    """Признаки CLIP: в transformers 5 приходят внутри объекта (pooler_output), в 4.x — сразу тензором."""
+    return getattr(output, "pooler_output", output)
+
+
 def caption(room):
     return f"a photo of a {room}, modern renovated interior, {TRIGGER}"
 
@@ -58,7 +63,7 @@ class Command(BaseCommand):
         processor = CLIPProcessor.from_pretrained(CLIP)
         labels = [f"a photo of a {x}" for x in ROOMS + OUTSIDE]
         with torch.no_grad():
-            text = model.get_text_features(**processor(text=labels, return_tensors="pt", padding=True).to("cuda"))
+            text = vector(model.get_text_features(**processor(text=labels, return_tensors="pt", padding=True).to("cuda")))
             text = text / text.norm(dim=-1, keepdim=True)
         rooms, kept, seen = {}, 0, 0
         for name in ("Exceptional.zip", "Excellent.zip", "Great.zip"):
@@ -78,7 +83,7 @@ class Command(BaseCommand):
                     if min(picture.size) < 400:
                         continue
                     with torch.no_grad():
-                        image = model.get_image_features(**processor(images=picture, return_tensors="pt").to("cuda"))
+                        image = vector(model.get_image_features(**processor(images=picture, return_tensors="pt").to("cuda")))
                         probs = (100 * image / image.norm(dim=-1, keepdim=True) @ text.T).softmax(-1)[0]
                     best = int(probs.argmax())
                     if best >= len(ROOMS) or probs[:len(ROOMS)].sum() < 0.85:
