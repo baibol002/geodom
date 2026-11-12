@@ -516,7 +516,7 @@ input[type=file]::file-selector-button:hover { background: var(--brand-100); }
   .composer .btn { padding: 12px 14px; }
 }
 /* панель карты: кнопки «Показать / Сбросить» всегда видны внизу панели */
-.map-side form .side-actions { position: sticky; bottom: -22px; background: var(--paper); padding: 10px 0 12px; margin: 4px 0 0; z-index: 2; box-shadow: 0 -10px 12px -10px rgba(7, 51, 46, .18); }
+@media (min-width: 821px) { .map-side form .side-actions { position: sticky; bottom: -22px; background: var(--paper); padding: 10px 0 12px; margin: 4px 0 0; z-index: 2; box-shadow: 0 -10px 12px -10px rgba(7, 51, 46, .18); } }
 
 /* --- плашка-вывод: дорого или нет --- */
 .verdict { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; padding: 20px 24px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border-left: 8px solid var(--line-2); }
