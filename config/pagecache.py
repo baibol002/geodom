@@ -13,7 +13,8 @@ def for_guests(view):
         seconds = settings.PAGE_CACHE_SECONDS
         if not seconds or request.method != "GET" or request.user.is_authenticated or request.GET.get("format"):
             return view(request, *args, **kwargs)
-        key = f"page:{cache.get(_GENERATION, 0)}:{request.get_full_path()}"
+        from .context import _asset_version  # новое оформление — новые страницы, а не копии со старой разметкой
+        key = f"page:{cache.get(_GENERATION, 0)}:{_asset_version()}:{request.get_full_path()}"
         response = cache.get(key)
         if response is None:
             response = view(request, *args, **kwargs)

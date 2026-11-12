@@ -34,5 +34,5 @@
 {% endblock %}
 {% block scripts %}
 {% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}
-<script src="{% static 'js/listing-form.js' %}"></script>
+<script src="{% static 'js/listing-form.js' %}?v={{ asset_v }}"></script>
 {% endblock %}

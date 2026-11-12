@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}GeoDom{% endblock %} — GeoDom</title>
-  <link rel="stylesheet" href="{% static 'site.css' %}">
+  <meta name="color-scheme" content="only light">
+  <link rel="stylesheet" href="{% static 'site.css' %}?v={{ asset_v }}">
   {% block head %}{% endblock %}
 </head>
 <body>
