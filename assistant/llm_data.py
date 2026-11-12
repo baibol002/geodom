@@ -373,13 +373,7 @@ def build(n_search=1400, seed=7):
     level_style = {"euro": "современный светлый", "cosmetic": "", "premium": "классический"}
     area_words = ["{a} м²", "{a} квадратов", "комната {a} метров", "около {a} кв", "{a} кв м", "примерно {a} квадратов", "{a}"]
 
-    def cost_text(r):
-        lo, hi = r["total_kgs"]
-        ulo, uhi = r["total_usd"]
-        return (f"{r['level'].capitalize()} {money(r['area'])} м² под ключ с материалами в Бишкеке обойдётся примерно в "
-                f"{money(lo / 1000)}–{money(hi / 1000)} тыс. сом (около ${money(ulo)}–{money(uhi)}). "
-                f"Это ориентир по рынку ({money(r['per_m2_kgs'][0])}–{money(r['per_m2_kgs'][1])} сом за м²): точную сумму даст смета подрядчика, "
-                "заложите резерв 10–15%.")
+    cost_text = tools.cost_text
 
     for _ in range(170):
         level = rng.choice(list(levels))

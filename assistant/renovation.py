@@ -10,12 +10,19 @@ import uuid
 from django.conf import settings
 
 # Текстовый кодировщик Stable Diffusion понимает только английский: стиль из чата переводим по словарю.
-STYLE = "modern renovated interior, light walls, laminate floor, natural light, interior photography"
+STYLE = ("tidy empty room, minimal furniture, modern apartment renovation, smooth white walls, new laminate floor, "
+         "recessed ceiling lights, interior photography")
 STYLES = {"скандинав": "scandinavian style, white walls, light wood", "лофт": "loft style, brick wall, concrete, black metal",
           "минимал": "minimalist style, clean lines, white and grey", "классич": "classic style, moldings, warm wood",
           "тёпл": "warm beige tones, cozy lighting", "тепл": "warm beige tones, cozy lighting", "эко": "eco style, natural wood, plants",
-          "светл": "bright airy interior, white walls", "современ": "contemporary style", "евро": "high-end european renovation"}
-NEGATIVE = "low quality, blurry, distorted, text, watermark, people, cluttered, dirty, unfinished walls"
+          "светл": "bright airy interior, white walls", "современ": "contemporary style", "евро": "modern european renovation"}
+# Без «роскоши» в запрете модель превращает хрущёвку во дворец с люстрами, без «хлама» оставляет коробки на месте.
+NEGATIVE = ("low quality, blurry, distorted, text, watermark, people, cluttered, dirty, unfinished walls, "
+            "clutter, boxes, bags, mess, debris, stains, luxury, palace, chandelier, gold, ornate")
+# Подобрано на фото из выборки 12.11.2026 (по 4 случайных зерна): при 0.7 и выше иногда ломается
+# геометрия комнаты, при 0.5 и ниже ремонта почти не видно.
+STRENGTH = 0.6
+CONTROL = 1.0
 SIZE = 512
 
 _lock = threading.Lock()
@@ -51,14 +58,16 @@ def _pipeline():
 
 
 def edges(picture):
-    """Контуры комнаты для ControlNet. OpenCV даёт Canny, без него подойдёт фильтр краёв Pillow."""
+    """Крупные контуры комнаты для ControlNet: стены, окна, двери. Картинку сначала размываем, чтобы мелочь
+    вроде коробок и пакетов не попала в контуры и модель могла её убрать. OpenCV даёт Canny, без него — фильтр Pillow."""
     import numpy as np
     from PIL import Image, ImageFilter
+    gray = picture.convert("L").filter(ImageFilter.GaussianBlur(3))
     try:
         import cv2
-        lines = cv2.Canny(np.array(picture.convert("L")), 100, 200)
+        lines = cv2.Canny(np.array(gray), 60, 150)
     except ImportError:
-        lines = np.array(picture.convert("L").filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 40 else 0))
+        lines = np.array(gray.filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 25 else 0))
     return Image.fromarray(np.stack([lines] * 3, axis=-1))
 
 
@@ -76,7 +85,8 @@ def generate(photo, style=""):
     scale = SIZE / min(picture.size)  # короткая сторона 512, обе кратны 8: пропорции комнаты не искажаются
     picture = picture.resize((int(picture.width * scale) // 8 * 8, int(picture.height * scale) // 8 * 8))
     result = pipe(prompt=prompt(style), negative_prompt=NEGATIVE, image=picture, control_image=edges(picture),
-                  strength=0.65, num_inference_steps=25, guidance_scale=7.5).images[0]
+                  strength=STRENGTH, controlnet_conditioning_scale=CONTROL, num_inference_steps=25,
+                  guidance_scale=7.5).images[0]
     folder = settings.MEDIA_ROOT / "renovations"
     folder.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}.png"

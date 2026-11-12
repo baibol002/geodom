@@ -169,6 +169,57 @@ class FollowupTests(TestCase):
         self.assertIn("Какие цены в районе Джал?", ai_views.followups(shown))
 
 
+class RenovationCostTests(TestCase):
+    """Сумму ремонта считает программа: площадь берётся из слов пользователя, а не придумывается моделью."""
+
+    def ask(self, history, text, calls=None, said="ответ модели"):
+        steps = ([reply(calls=calls)] if calls else []) + [reply(said)]
+        with mock.patch("assistant.llm.requests.post", side_effect=steps),                 mock.patch("realty.validator.usd_rate", return_value=87.5):
+            return llm.answer(history, text)
+
+    def cost_call(self, **args):
+        return [{"function": {"name": "renovation_cost", "arguments": args}}]
+
+    def test_invented_area_is_replaced_by_question(self):
+        answer = self.ask([], "сколько стоит сделать ремонт?", self.cost_call(area=10, level="euro"), "2 000–3 500 тыс. сом")
+        self.assertEqual(answer["text"], llm.ASK_AREA)
+
+    def test_area_from_user_and_correct_sum(self):
+        answer = self.ask([], "евроремонт 10 м2 сколько стоит", self.cost_call(area=10), "2 000–3 500 тыс. сом")
+        self.assertIn("200–350 тыс. сом", answer["text"])
+
+    def test_level_change_after_cost_uses_previous_area(self):
+        history = [("user", "косметический ремонт 60 м2"),
+                   ("assistant", "Косметический ремонт 60 м² ... (12 000–18 000 сом за м²) ...")]
+        answer = self.ask(history, "а премиум?", said="Прогноз медианы за м²: ...")
+        self.assertEqual(answer["tools"], ["renovation_cost"])
+        self.assertIn("2 400–4 800 тыс. сом", answer["text"])
+
+    def test_bare_number_after_area_question(self):
+        answer = self.ask([("assistant", llm.ASK_AREA)], "15", self.cost_call(area=15))
+        self.assertIn("300–525 тыс. сом", answer["text"])
+
+    def test_area_with_photo_request_adds_cost(self):
+        calls = [{"function": {"name": "generate_renovation", "arguments": {}}}]
+        with mock.patch("assistant.tools.generate_renovation", return_value=({"image": "/media/x.png"}, "/media/x.png")):
+            answer = self.ask([], "сделай евроремонт, комната 20 квадратов", calls,
+                              "Готово. Сколько квадратных метров эта комната?")
+        self.assertEqual(answer["tools"], ["generate_renovation", "renovation_cost"])
+        self.assertIn("400–700 тыс. сом", answer["text"])
+        self.assertNotIn("Сколько квадратных", answer["text"])
+
+    def test_area_is_asked_after_picture(self):
+        calls = [{"function": {"name": "generate_renovation", "arguments": {}}}]
+        with mock.patch("assistant.tools.generate_renovation", return_value=({"image": "/media/x.png"}, "/media/x.png")):
+            answer = self.ask([], "сделай евроремонт", calls, "Вот вариант ремонта.")
+        self.assertTrue(answer["text"].endswith(llm.ASK_AREA))
+
+    def test_bare_number_is_not_area_without_question(self):
+        self.assertIsNone(llm.find_area("18"))
+        self.assertIsNone(llm.find_area("2 комнаты"))
+        self.assertEqual(llm.find_area("около 25 кв"), 25)
+
+
 class SearchDealTests(TestCase):
     def test_sale_and_rent_are_not_mixed_without_deal(self):
         listing(1)

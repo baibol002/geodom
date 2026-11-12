@@ -204,6 +204,19 @@ def renovation_cost(area=None, level="euro"):
             "source": RENOVATION_SOURCE}
 
 
+def _money(value):
+    return f"{round(value):,}".replace(",", " ")
+
+
+def cost_text(r):
+    """Ответ про стоимость ремонта. Собирает программа, а не модель: так цифры не перепутаются."""
+    lo, hi = r["total_kgs"]
+    ulo, uhi = r["total_usd"]
+    return (f"{r['level'].capitalize()} {_money(r['area'])} м² под ключ с материалами в Бишкеке обойдётся примерно в "
+            f"{_money(lo / 1000)}–{_money(hi / 1000)} тыс. сом (около ${_money(ulo)}–{_money(uhi)}). "
+            f"Это ориентир по рынку ({_money(r['per_m2_kgs'][0])}–{_money(r['per_m2_kgs'][1])} сом за м²): "
+            "точную сумму даст смета подрядчика, заложите резерв 10–15%.")
+
 def run(name, args, photo=None):
     """Выполнить инструмент. Вернуть (результат для модели, карточки, картинка)."""
     args = {k: v for k, v in (args or {}).items() if v not in (None, "")}
