@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Цены на жильё в Бишкеке{% endblock %}
+{% block content %}
+<div class="page-head home-head">
+  <h1>Сколько на самом деле стоит жильё в Бишкеке</h1>
+  <p class="lede">GeoDom собирает объявления о продаже и аренде, показывает, где дешевле, и своей моделью оценивает, не завышена ли цена.</p>
+  <p class="home-facts"><span>{{ total|num }} объявлений</span><span>{{ sale|num }} на продажу</span><span>{{ rent|num }} в аренду</span>{% if data_as_of %}<span>данные на {{ data_as_of|date:"d.m.Y" }}</span>{% endif %}</p>
+</div>
+
+<div class="home-tiles">
+  <a class="htile" href="{% url 'listings' %}"><i>🏠</i><b>Найти жильё</b><span>Объявления с фильтром по району, комнатам и цене</span></a>
+  <a class="htile" href="{% url 'map' %}"><i>🗺️</i><b>Посмотреть на карте</b><span>Где дешевле, а где дороже — цветом по районам</span></a>
+  <a class="htile" href="{% url 'prices' %}"><i>📊</i><b>Цены по районам</b><span>Сколько стоит типичная квартира в каждом районе</span></a>
+  <a class="htile" href="{% url 'estimate' %}"><i>🧮</i><b>Оценить квартиру</b><span>Справедливая цена и не переплачиваете ли вы</span></a>
+  <a class="htile" href="{% url 'ai_chat' %}"><i>💬</i><b>Спросить помощника</b><span>Напишите, что ищете, — он подберёт варианты</span></a>
+</div>
+
+{% if cheap %}
+<section class="block">
+  <h2>Где дешевле и где дороже</h2>
+  <p>Типичная цена квартиры на продажу{% if median %}; по городу — около {{ median|usd }}{% endif %}. Нажмите на район, чтобы увидеть объявления.</p>
+  <div class="home-split">
+    <div><h3 class="sub good">Дешевле всего</h3>
+      <ul class="home-rank">{% for r in cheap %}<li><a href="{{ r.url }}"><span>{{ r.name }}</span><b>{{ r.price|usd }}</b></a></li>{% endfor %}</ul></div>
+    <div><h3 class="sub bad">Дороже всего</h3>
+      <ul class="home-rank">{% for r in dear %}<li><a href="{{ r.url }}"><span>{{ r.name }}</span><b>{{ r.price|usd }}</b></a></li>{% endfor %}</ul></div>
+  </div>
+  <p class="actions"><a class="btn" href="{% url 'prices' %}">Все районы</a></p>
+</section>
+{% endif %}
+
+{% if bargains %}
+<section class="block">
+  <h2>Цена ниже рынка</h2>
+  <p>Свежие объявления, где цена ниже оценки GeoDom на {{ bargain_pct }}% и больше. Проверьте их первыми.</p>
+  <div class="cards">{% for p in bargains %}{% include "realty/_card.html" %}{% endfor %}</div>
+  <p class="actions"><a class="btn" href="{% url 'listings' %}?sort=value">Все выгодные объявления</a></p>
+</section>
+{% endif %}
+
+<div class="home-bands">
+  <a class="band band-pro" href="{% url 'pro' %}"><b>Вы застройщик или аналитик?</b><span>GeoDom Pro: стоимость стройки, подробный рынок, прогноз цен и отчёты.</span></a>
+  <a class="band" href="{% url 'listing_add' %}"><b>Продаёте или сдаёте?</b><span>Разместите объявление — подскажем рыночную цену и проверим фото.</span></a>
+</div>
+{% endblock %}

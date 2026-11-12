@@ -1,0 +1,21 @@
+{# Карточка объявления: список, главная. Нужны p, here, favorite_ids, bargain_pct. #}
+  <article class="lcard">
+    <a class="lc-photo" href="{% url 'listing' p.pk %}" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}">
+      {% with photo=p.photos.all.0 %}{% if photo %}<img src="{{ photo.image.url }}" alt="Фото: {{ p.address|default:'объявление' }}" loading="lazy">
+      {% else %}<span class="lc-empty"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M8 26 32 6l24 20v24a2 2 0 0 1-2 2H40V36H24v16H10a2 2 0 0 1-2-2z"/></svg><span>{% if p.rooms %}{{ p.rooms }}-комн. · {% endif %}{{ p.area|num }} м²</span><small>продавец не добавил фото</small></span>{% endif %}{% endwith %}
+    </a>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'favorite_toggle' p.pk %}" class="lc-fav">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <button title="{% if p.pk in favorite_ids %}Убрать из избранного{% else %}В избранное{% endif %}" class="{% if p.pk in favorite_ids %}on{% endif %}" aria-pressed="{% if p.pk in favorite_ids %}true{% else %}false{% endif %}">♥</button></form>
+    {% else %}
+    <a class="lc-fav" href="{% url 'signup' %}?next={{ here|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации"><button type="button" tabindex="-1">♥</button></a>
+    {% endif %}
+    <div class="lc-body">
+      <p class="lc-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> / мес</small>{% endif %}</p>
+      <p class="lc-facts">{% if p.rooms %}{{ p.rooms }} комн. · {% endif %}{{ p.area|num }} м²{% if p.floor is not None %} · {{ p.floor }}{% if p.floors_total %}/{{ p.floors_total }}{% endif %} эт.{% endif %}</p>
+      <p class="lc-addr"><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a></p>
+      <p class="lc-district">{{ p.district|default:"район не определён" }} · {{ p.price_per_m2|num }} $/м²</p>
+      {% if p.est_diff_pct is not None %}{% with d=p.est_diff_pct|absround %}<p class="lc-est {% if d >= bargain_pct %}{% if p.est_diff_pct < 0 %}good{% else %}bad{% endif %}{% endif %}">{% if not d %}цена как по оценке модели{% elif p.est_diff_pct < 0 %}на {{ d }}% дешевле оценки{% else %}на {{ d }}% дороже оценки{% endif %}</p>{% endwith %}{% endif %}
+      {% if p.is_outlier %}<span class="tag tag-warn">необычная цена</span>{% endif %}
+    </div>
+  </article>

@@ -101,11 +101,11 @@ class GuestPageCacheTests(TestCase):
     def test_guests_get_cached_page_until_data_changes(self):
         from realty import maps
         with mock.patch("realty.views.maps.build", wraps=maps.build) as build:
-            self.client.get("/")
-            self.client.get("/")
+            self.client.get("/map/")
+            self.client.get("/map/")
             self.assertEqual(build.call_count, 1)
             maps.invalidate()
-            self.client.get("/")
+            self.client.get("/map/")
             self.assertEqual(build.call_count, 2)
 
     @override_settings(PAGE_CACHE_SECONDS=300)
@@ -114,6 +114,6 @@ class GuestPageCacheTests(TestCase):
         from realty import maps
         self.client.force_login(User.objects.create_user("u", password="x"))
         with mock.patch("realty.views.maps.build", wraps=maps.build) as build:
-            self.client.get("/")
-            self.client.get("/")
+            self.client.get("/map/")
+            self.client.get("/map/")
             self.assertEqual(build.call_count, 2)

@@ -45,19 +45,17 @@ def _median(values):
     return (values[n // 2] + values[(n - 1) // 2]) / 2 if n else None
 
 
-def prices(request):
-    """Цены по районам простым языком: сколько стоит типичная квартира в каждом районе и где дешевле."""
-    deal = "rent" if request.GET.get("deal") == "rent" else "sale"
-    kind = "house" if request.GET.get("kind") == "house" else "apartment"
-    rooms = request.GET.get("rooms", "")
-    rooms = rooms if rooms in {v for v, _ in PRICE_ROOMS} else ""
+def district_prices(deal="sale", kind="apartment", rooms=""):
+    """Типичная цена по районам (от 5 объявлений), от дешёвых к дорогим, и все цены выборки."""
     filters = {"deal": deal, "ptype": kind, "clean": "1"}
     if rooms and kind == "apartment":
         filters["rooms"] = rooms
     by_district = {}
     for district, price, ppm2 in selectors.base_qs(filters).exclude(district="").values_list("district", "price_usd", "price_per_m2"):
         by_district.setdefault(district, []).append((price, ppm2))
-    rows = [{"name": name, "count": len(items), "price": _median(p for p, _ in items), "ppm2": _median(m for _, m in items if m)}
+    step = 10 if deal == "rent" else 500  # типичная цена круглым числом: $94 500, а не $94 760
+    rows = [{"name": name, "count": len(items), "price": round(_median(p for p, _ in items) / step) * step,
+             "ppm2": _median(m for _, m in items if m)}
             for name, items in by_district.items() if len(items) >= PRICE_MIN_LISTINGS]
     rows.sort(key=lambda r: r["price"])
     top = max((r["price"] for r in rows), default=1)
@@ -66,7 +64,31 @@ def prices(request):
         r["width"] = round(100 * r["price"] / top)
         r["tone"] = round(120 * (1 - i / max(len(rows) - 1, 1)))  # от зелёного (дешевле) к красному
         r["url"] = reverse("listings") + "?" + maps.to_query({**base, "district": r["name"], **({"rooms": [rooms]} if filters.get("rooms") else {})})
-    every = [p for items in by_district.values() for p, _ in items]
+        r["map_url"] = reverse("map") + "?" + maps.to_query({**base, "district": r["name"]})
+    return rows, [p for items in by_district.values() for p, _ in items]
+
+
+def home(request):
+    """Главная: что это за сайт, куда нажать, где дешевле и что продаётся ниже рынка."""
+    rows, every = district_prices()
+    bargains = (selectors.base_qs({"deal": "sale", "clean": "1"}).filter(est_diff_pct__lte=-maps.BARGAIN_PCT)
+                .prefetch_related("photos").order_by(F("published_at").desc(nulls_last=True))[:4])
+    active = selectors.base_qs({"deal": "all"})
+    return render(request, "realty/home.html", {
+        "total": active.count(), "sale": active.filter(deal_type="sale").count(), "rent": active.filter(deal_type="rent").count(),
+        "median": round(_median(every) / 500) * 500 if every else None, "cheap": rows[:3], "dear": rows[-3:][::-1],
+        "bargains": bargains, "bargain_pct": maps.BARGAIN_PCT, "here": request.get_full_path(),
+        "favorite_ids": set(Favorite.objects.filter(user=request.user).values_list("property_id", flat=True))
+        if request.user.is_authenticated else set()})
+
+
+def prices(request):
+    """Цены по районам простым языком: сколько стоит типичная квартира в каждом районе и где дешевле."""
+    deal = "rent" if request.GET.get("deal") == "rent" else "sale"
+    kind = "house" if request.GET.get("kind") == "house" else "apartment"
+    rooms = request.GET.get("rooms", "")
+    rooms = rooms if rooms in {v for v, _ in PRICE_ROOMS} else ""
+    rows, every = district_prices(deal, kind, rooms)
     city = tools_city = None
     try:
         from assistant import tools
@@ -179,6 +201,7 @@ def listings(request):
         "sorts": [{"value": v, "label": label, "on": v == sort} for v, label in LIST_SORTS],
         "base_query": base, "paged": f"{base}&sort={sort}", "csv_url": f"?{base}&sort={sort}&format=csv",
         "districts": maps.districts(), "without_hex": maps.to_query(filters), "favorite_ids": favorite_ids,
+        "bargain_pct": maps.BARGAIN_PCT,
         "here": request.get_full_path()})
 
 

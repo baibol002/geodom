@@ -11,7 +11,7 @@
 <body>
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="{% url 'map' %}">
+    <a class="brand" href="{% url 'home' %}">
       <svg width="34" height="30" viewBox="0 0 170 150" aria-hidden="true"><path fill="#34b36b" d="M40 8 72 26v37L40 81 8 63V26z"/><path fill="#f5c518" d="M85 60 117 78v37l-32 18-32-18V78z"/><path fill="#e5484d" d="M130 8 162 26v37l-32 18-32-18V26z"/></svg>
       GeoDom
     </a>
@@ -53,7 +53,7 @@
   {% block content %}{% endblock %}
 </main>
 <footer class="foot">
-  <p>Цены взяты из объявлений: это цены предложения, а не сделок. Оценки и прогнозы рассчитаны моделью и не являются гарантией цены.</p>
+  <p>Данные: разовая выборка объявлений{% if data_as_of %} на {{ data_as_of|date:"d.m.Y" }}{% endif %} и объявления, добавленные на сайте. Это цены предложения, а не сделок; оценки и прогнозы GeoDom — не гарантия цены.</p>
   <p>Источники: house.kg, lalafo.kg, Нацбанк КР. Картографическая основа © участники OpenStreetMap.</p>
 </footer>
 {% endblock %}
