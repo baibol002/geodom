@@ -29,8 +29,8 @@ OPACITY, OPACITY_FEW = 0.58, 0.26
 EXACT, STREET, SUSPECT = "#14181c", "#eb6834", "#9aa3ab"  # контрастно к синей шкале сот
 CHEAP, NEAR, DEAR, NO_ESTIMATE = "#1baf7a", "#14181c", "#eb6834", "#d5d9dd"
 
-MODES = [("hexes", "Соты"), ("points", "Точки"), ("both", "Соты и точки")]
-RESOLUTIONS = [(7, "Районы города"), (8, "Основной слой"), (9, "Детально")]
+MODES = [("hexes", "Участки"), ("points", "Объявления"), ("both", "Оба")]
+RESOLUTIONS = [(7, "Крупные участки"), (8, "Средние участки"), (9, "Мелкие участки")]
 ROOMS = ["1", "2", "3", "4+"]
 NUMBERS = ("price_min", "price_max", "area_min", "area_max", "floor_min", "floor_max")
 _ROOMS_RE = re.compile(r"\d{1,2}\+?")
@@ -179,11 +179,12 @@ def _hex_popup(row, filters, unit):
     link = reverse("listings") + "?" + to_query(filters, hex=row["hex_id"])
     head = format_html("<b>{} {}</b>", n, listings_word(n))
     if n < FEW_BELOW:
-        return format_html('{}<br><span class="few">мало данных</span>: при выборке меньше 5 медиана не показывается.'
-                           '<br><a href="{}">Объявления этой соты</a>', head, link)
-    return format_html("{}<br>Медиана {} {}<br>Квартили {}–{}<br>Медианная площадь {} м²"
-                       '<br><a href="{}">Объявления этой соты</a>',
-                       head, num(row["median"]), unit, num(row["p25"]), num(row["p75"]), num(row["median_area"]), link)
+        return format_html('{}<br><span class="few">объявлений мало, типичную цену не считаем</span>'
+                           '<br><a class="pop-open" href="{}">Показать объявления</a>', head, link)
+    return format_html('{}<br>Типичная цена {} {}<br>У половины объявлений от {} до {}<br>Типичная площадь {} м²'
+                       '<br><a class="pop-open" href="{}">Показать {} {}</a>',
+                       head, num(row["median"]), unit, num(row["p25"]), num(row["p75"]), num(row["median_area"]), link,
+                       n, listings_word(n))
 
 
 def _hex_tip(row, unit):
@@ -308,15 +309,15 @@ def _build(filters, mode, res, color):
                    cells=layer["cells"])
         if layer["hidden"]:
             n = layer["hidden"]
-            out["notes"].append(f"Ещё {num(n)} {listings_word(n)} в сотах, где их меньше трёх: такие соты не показаны.")
+            out["notes"].append(f"Ещё {num(n)} {listings_word(n)} на участках, где их меньше трёх: такие участки не закрашены.")
         if not layer["cells"] and layer["hidden"]:
-            out["notes"].append("Ни в одной соте нет трёх объявлений. Включите точки или ослабьте условия.")
+            out["notes"].append("Ни на одном участке нет трёх объявлений. Включите показ объявлений или ослабьте условия.")
     if mode != "hexes":
         layer = point_layer(filters, color)
         out.update(points=layer["points"], point_legend=layer["legend"])
         if layer["total"] > MAX_POINTS:
             out["notes"].append(f"Показаны {num(MAX_POINTS)} самых свежих точек из {num(layer['total'])}: больше карта "
-                                "не рисует. Сузьте условия, чтобы увидеть остальные. Соты считаются по всем объявлениям.")
+                                "не рисует. Сузьте условия, чтобы увидеть остальные. Участки считаются по всем объявлениям.")
     out["on_map"], out["on_map_word"] = on_map, listings_word(on_map)
     return out
 

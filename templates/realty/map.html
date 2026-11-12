@@ -9,8 +9,7 @@
     <div class="base-count">
       <a href="?deal=sale"{% if f.deal == "sale" %} class="on"{% endif %}>Продажа: {{ data.base.sale|num }}</a>
       <a href="?deal=rent"{% if f.deal == "rent" %} class="on"{% endif %}>Аренда: {{ data.base.rent|num }}</a>
-      {% if data.base.duplicates %}<span title="Те же квартиры, выложенные повторно: на карте показано одно объявление">Повторы скрыты: {{ data.base.duplicates|num }}</span>{% endif %}
-    </div>
+          </div>
     <form method="get" action="{% url 'map' %}">
       {% include "realty/filter_fields.html" %}
       <div class="field"><span>Показывать на карте</span>
@@ -18,14 +17,14 @@
       </div>
       <details class="more-filters side-more">
         <summary>Ещё настройки</summary>
-        <label class="field">Размер сот
+        <label class="field">Размер участков
           <select name="res">{% for v, l in resolutions %}<option value="{{ v }}"{% if v == data.res %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
         </label>
         <label class="field">Цвет точек
           <select name="color">
             <option value="price"{% if data.color == "price" %} selected{% endif %}>По цене за м²</option>
             {% if data.has_estimates %}<option value="value"{% if data.color == "value" %} selected{% endif %}>По выгодности: цена против оценки</option>{% endif %}
-            <option value="precision"{% if data.color == "precision" %} selected{% endif %}>По точности адреса</option>
+            {% if user.is_staff %}<option value="precision"{% if data.color == "precision" %} selected{% endif %}>По точности адреса</option>{% endif %}
           </select>
         </label>
       </details>
@@ -55,7 +54,7 @@
     {% if data.point_legend and data.color == "price" %}
     <div class="legend">
       <b>Точки</b>
-      <div class="legend-row"><span class="dot" style="background:linear-gradient(90deg,#1a9850,#fee08b,#d73027)"></span>цвет — цена за м², как у сот</div>
+      <div class="legend-row"><span class="dot" style="background:linear-gradient(90deg,#1a9850,#fee08b,#d73027)"></span>цвет — цена за м², как у участков</div>
       <small>приблизьте карту, чтобы увидеть цены на метках; щелчок — карточка объявления</small>
     </div>
     {% elif data.point_legend %}

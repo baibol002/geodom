@@ -1501,7 +1501,7 @@ class MapDataTests(SiteCase):
             feature = maps.build({"mode": "both"})["hexes"]["features"][0]["properties"]
             self.assertEqual(feature["opacity"], maps.OPACITY_FEW)
             self.assertIn("мало данных", feature["tip"])
-            self.assertIn("мало данных", feature["popup"])
+            self.assertIn("объявлений мало", feature["popup"])
             self.assertNotIn("Медиана", feature["popup"])
             self.assertIn(f"{count} объявлени", feature["popup"])
             flat(f"more{count}")
@@ -1512,9 +1512,9 @@ class MapDataTests(SiteCase):
         props = maps.build({"mode": "both"})["hexes"]["features"][0]["properties"]
         self.assertEqual(props["opacity"], maps.OPACITY)
         self.assertIn("5 объявлений", props["popup"])
-        self.assertIn(f"Медиана {num(1400)} $/м²", props["popup"])
-        self.assertIn(f"Квартили {num(1200)}–{num(1600)}", props["popup"])
-        self.assertIn("Медианная площадь 50 м²", props["popup"])
+        self.assertIn(f"Типичная цена {num(1400)} $/м²", props["popup"])
+        self.assertIn(f"от {num(1200)} до {num(1600)}", props["popup"])
+        self.assertIn("Типичная площадь 50 м²", props["popup"])
         self.assertIn("hex=", props["popup"])
 
     def test_filters_act_on_cells_and_points_together(self):
