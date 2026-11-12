@@ -998,12 +998,12 @@ class ScreenPagesTest(ScreensCase):
         self.assertIn("неполный", block["note"])
 
     def test_construction_without_series_explains_what_to_fill(self):
-        self.client = ProClient()  # подписчик Pro, не администратор
         self.fill()
+        pro = ProClient()  # проверка признака — служебная страница, подписчику Pro её не показываем
+        self.assertIn(reverse("login"), pro.get(reverse("market_construction"))["Location"])
         response = self.client.get(reverse("market_construction"))
         self.assertContains(response, "Цен на материалы пока нет")
         self.assertNotContains(response, "manage.py")
-        self.assertNotContains(response, "Загрузить цены")  # кнопка только у администратора
 
     def test_construction_warns_about_correlation(self):
         self.fill()
