@@ -538,8 +538,10 @@ table.limits td:not(:first-child) { min-width: 240px; }
 .my-item { display: flex; gap: 18px; align-items: flex-start; }
 .my-item h2 { font-size: 18px; }
 .my-photo { width: 150px; height: 110px; object-fit: cover; border-radius: 12px; flex: none; }
-.gallery { display: flex; gap: 10px; overflow-x: auto; margin: 0 0 14px; }
-.gallery img { height: 170px; border-radius: 14px; display: block; }
+.gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 300px; gap: 10px; overflow-x: auto; margin: 18px 0 14px; }
+.gallery a, .gallery .lc-photo { display: block; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-empty { grid-auto-columns: minmax(0, 420px); }
 .advice { border-left: 6px solid var(--brand-500); }
 .advice-far { border-left-color: var(--accent); }
 .advice h2 { margin-bottom: 6px; }

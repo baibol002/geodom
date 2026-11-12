@@ -22,12 +22,19 @@
   {% endif %}
 </div>
 
-{% if p.photos.exists %}<div class="gallery">{% for ph in p.photos.all %}<a href="{{ ph.image.url }}" target="_blank"><img src="{{ ph.image.url }}" alt="Фото объявления"></a>{% endfor %}</div>{% endif %}
+{% with photos=p.photos.all %}
+<div class="gallery{% if not photos %} gallery-empty{% endif %}">
+  {% for ph in photos %}<a href="{{ ph.image.url }}" target="_blank"><img src="{{ ph.image.url }}" alt="Фото объявления" loading="lazy"></a>
+  {% empty %}<div class="lc-photo" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}"><span class="lc-empty"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M8 26 32 6l24 20v24a2 2 0 0 1-2 2H40V36H24v16H10a2 2 0 0 1-2-2z"/></svg><span>{% if p.rooms %}{{ p.rooms }}-комн. · {% endif %}{{ p.area|num }} м²</span><small>продавец не добавил фото{% if original %} — они могут быть в оригинале объявления{% endif %}</small></span></div>{% endfor %}
+</div>
+{% endwith %}
 <div class="card-actions">
   {% if user.is_authenticated and p.owner_id == user.id %}<a class="btn btn-small" href="{% url 'listing_edit' p.pk %}">Изменить моё объявление</a>{% endif %}
   {% if original %}<a href="{{ original }}" rel="noopener noreferrer nofollow">Оригинал объявления на {{ p.get_source_display }}</a>{% else %}<span class="few">Ссылки на оригинал нет{% if p.source == "demo" %}: это демонстрационная запись{% endif %}.</span>{% endif %}
   {% if user.is_authenticated %}
-  <form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small">{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}</button></form>
+  <form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small">{% if is_favorite %}♥ Убрать из избранного{% else %}♡ В избранное{% endif %}</button></form>
+  {% else %}
+  <a class="btn btn-small" href="{% url 'signup' %}?next={{ request.path|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации">♡ В избранное</a>
   {% endif %}
 </div>
 
