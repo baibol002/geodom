@@ -69,6 +69,7 @@ class Command(BaseCommand):
         parser.add_argument("--batch", type=int, default=2)
         parser.add_argument("--accum", type=int, default=8)
         parser.add_argument("--limit", type=int, default=0, help="взять первые N диалогов (быстрая проба)")
+        parser.add_argument("--resume", action="store_true", help="продолжить с последней контрольной точки (сохраняются каждые 100 шагов)")
 
     def handle(self, *args, **o):
         import torch
@@ -121,7 +122,7 @@ class Command(BaseCommand):
         trainer = AnswerTrainer(model=model, args=arguments, train_dataset=train, eval_dataset=valid,
                           data_collator=DataCollatorForSeq2Seq(tokenizer, padding=True, label_pad_token_id=-100))
         started = time.time()
-        trainer.train()
+        trainer.train(resume_from_checkpoint=o["resume"] or None)
         metrics = trainer.evaluate()
         model.save_pretrained(out / "geodom-lora")
         tokenizer.save_pretrained(out / "geodom-lora")
