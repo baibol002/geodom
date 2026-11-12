@@ -484,6 +484,13 @@ table.limits td:not(:first-child) { min-width: 240px; }
 .why-price { margin-top: 12px; }
 .why-price summary { cursor: pointer; font-weight: 600; color: var(--brand-600); }
 
+/* график на всю ширину, пояснение свёрнуто под ним */
+.chart-row { grid-template-columns: minmax(0, 1fr) !important; }
+.chart-row .explain { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; margin-top: 10px; }
+.explain-d { margin: 6px 0 4px; }
+.explain-d > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--brand-600); }
+.explain-d > summary::before { content: "?"; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-100); color: var(--brand-800); font-size: 12px; }
+
 /* --- GeoDom Pro --- */
 .pro-head { background-color: #0b3a52; }
 .pro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
