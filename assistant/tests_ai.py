@@ -160,6 +160,15 @@ class CommandTests(TestCase):
         self.assertAlmostEqual(r["diff_pct"], -20)
 
 
+class FollowupTests(TestCase):
+    def test_question_of_simple_assistant_gets_answer_buttons(self):
+        from assistant import ai_views
+        ask = AiMessage(role="assistant", text="Вы покупаете или снимаете?", tools=[], cards=[])
+        self.assertEqual(ai_views.followups(ask), ["Купить", "Снять"])
+        shown = AiMessage(role="assistant", text="Нашёл варианты", tools=[], cards=[{"district": "Джал"}])
+        self.assertIn("Какие цены в районе Джал?", ai_views.followups(shown))
+
+
 class SearchDealTests(TestCase):
     def test_sale_and_rent_are_not_mixed_without_deal(self):
         listing(1)

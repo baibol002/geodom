@@ -50,7 +50,8 @@
 
   stop.addEventListener("click", () => {
     clearInterval(timer);
-    stream.getTracks().forEach((track) => track.stop());
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    stream = null;
     video.srcObject = null;
     label.textContent = "Камера выключена";
     start.hidden = false;

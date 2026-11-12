@@ -43,7 +43,7 @@
       {% if field.name == "lat" or field.name == "lng" %}{{ field.as_hidden }}{% for e in field.errors %}<span class="bad wide">{{ e }}</span>{% endfor %}
       {% else %}<label class="field"><span>{{ field.label }}</span>{{ field }}{% for e in field.errors %}<span class="bad">{{ e }}</span>{% endfor %}</label>{% endif %}
       {% endfor %}
-      <p class="note wide">📍 Щёлкните по карте справа там, где стоит дом: от места цена зависит сильнее всего.</p>
+      <p class="note wide">📍 Отметьте на карте, где стоит дом: от места цена зависит сильнее всего.</p>
       <p class="wide"><button class="btn btn-main">Оценить</button></p>
     </form>
     <div class="map-inline" id="pick-map"></div>

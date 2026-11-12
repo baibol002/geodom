@@ -31,13 +31,22 @@ def starter_suggestions():
         twos = sorted(sale.filter(district=top[0], rooms=2).values_list("price_usd", flat=True))
         budget = _round(twos[len(twos) // 2], 5000) if twos else 90000
         rent = sorted(selectors.base_qs({"deal": "rent", "ptype": "apartment", "rooms": ["1"], "clean": "1"}).values_list("price_usd", flat=True))
-        out = [f"Найди двушку в районе {top[0]} до {budget:,} $".replace(",", " "),
+        out = [f"Найди двушку в районе {top[0]} до {budget:,} $".replace(",", " "),  # неразрывные пробелы: «115 000 $» не рвётся
                f"Сколько стоит квартира 60 м² в районе {top[-1]}?"]
         if rent:
-            out.append(f"Сниму однушку до {_round(rent[len(rent) // 2], 50)} $ в месяц")
+            out.append(f"Сниму однушку до {_round(rent[len(rent) // 2], 50)} $ в месяц")
         out.append(f"Какие цены в районе {top[1] if len(top) > 1 else top[0]} и что будет через полгода?")
         return out
     return cache.get_or_set("chat:starters", load, 600)
+
+
+def starter_districts():
+    """Районы, где больше всего объявлений на продажу."""
+    from django.db.models import Count
+
+    from realty import selectors
+    sale = selectors.base_qs({"deal": "sale", "ptype": "apartment", "clean": "1"}).exclude(district="")
+    return [d for d, _ in sale.values_list("district").annotate(n=Count("id")).order_by("-n")[:3]]
 
 
 def followups(message):
@@ -47,6 +56,16 @@ def followups(message):
     tools_used, cards = set(message.tools or []), message.cards or []
     district = next((c.get("district") for c in cards if c.get("district")), "")
     where = f" в районе {district}" if district else " в этом районе"
+    asked = (message.text or "").lower()
+    # Уточняющий вопрос помощника — кнопки с готовыми ответами на него
+    if "покупаете или снимаете" in asked:
+        return ["Купить", "Снять"]
+    if "какой бюджет" in asked:
+        return ["до 60 000 $", "до 90 000 $", "до 120 000 $", "бюджет не важен"]
+    if "какой район" in asked:
+        return [d for d in (starter_districts() or [])][:3] + ["любой район"]
+    if cards and "search_listings" not in tools_used:
+        tools_used.add("search_listings")  # упрощённый помощник показывает варианты без отметки инструмента
     if "search_listings" in tools_used and cards:
         return ["Оцени первый вариант", "Покажи подешевле", "Только не первый этаж", f"Какие цены{where}?"]
     if "search_listings" in tools_used:

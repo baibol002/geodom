@@ -8,7 +8,7 @@
     <form method="post" action="{% url 'favorite_toggle' p.pk %}" class="lc-fav">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
       <button title="{% if p.pk in favorite_ids %}Убрать из избранного{% else %}В избранное{% endif %}" class="{% if p.pk in favorite_ids %}on{% endif %}" aria-pressed="{% if p.pk in favorite_ids %}true{% else %}false{% endif %}">♥</button></form>
     {% else %}
-    <a class="lc-fav" href="{% url 'signup' %}?next={{ here|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации"><button type="button" tabindex="-1">♥</button></a>
+    <a class="lc-fav lc-fav-link" href="{% url 'signup' %}?next={{ here|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации" aria-label="В избранное"><span>♥</span></a>
     {% endif %}
     <div class="lc-body">
       <p class="lc-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> / мес</small>{% endif %}</p>

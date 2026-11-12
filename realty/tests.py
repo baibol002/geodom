@@ -2292,6 +2292,11 @@ class AccessTests(SiteCase):
         self.assertEqual(names, ["Джал", "Центр"])
         self.assertContains(response, "district=%D0%94%D0%B6%D0%B0%D0%BB")
 
+    def test_pro_sees_only_business_reports(self):
+        pro = ProClient()
+        self.assertEqual([x[0] for x in pro.get(reverse("reports")).context["reports"]], ["market", "limits"])
+        self.assertEqual(pro.get(reverse("report", args=["models"])).status_code, 404)
+
     def test_guest_favorite_leads_to_signup(self):
         flat("a")
         response = self.client.get(reverse("listings"))

@@ -26,6 +26,7 @@
 </div>
 {% endif %}
 
+<div class="card-top">
 {% with photos=p.photos.all %}
 <div class="gallery{% if not photos %} gallery-empty{% endif %}">
   {% for ph in photos %}<a href="{{ ph.image.url }}" target="_blank"><img src="{{ ph.image.url }}" alt="Фото объявления" loading="lazy"></a>
@@ -40,6 +41,7 @@
   {% else %}
   <a class="btn btn-small" href="{% url 'signup' %}?next={{ request.path|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации">♡ В избранное</a>
   {% endif %}
+</div>
 </div>
 
 <div class="columns">

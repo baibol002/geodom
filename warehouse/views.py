@@ -55,12 +55,12 @@ def quality(request):
 
 
 def reports(request):
-    return render(request, "warehouse/reports.html", {"reports": report_data.REPORTS})
+    return render(request, "warehouse/reports.html", {"reports": report_data.visible_reports(request.user)})
 
 
 def report(request, slug):
     build = report_data.BUILDERS.get(slug)
-    if not build:
+    if not build or slug not in {r[0] for r in report_data.visible_reports(request.user)}:
         raise Http404("Такого отчёта нет")
     data = build()
     tables = data.get("tables", [])
@@ -69,7 +69,7 @@ def report(request, slug):
     all_csv = _attach_csv(request, tables)
     title = dict((s, t) for s, t, _ in report_data.REPORTS)[slug]
     return render(request, f"warehouse/report_{slug}.html", {**data, "all_csv": all_csv, "slug": slug, "report_title": title,
-                                                             "reports": report_data.REPORTS})
+                                                             "reports": report_data.visible_reports(request.user)})
 
 
 # --- очередь проверки: одна из двух страниц приложения, которая читает Property (раздел 13 это разрешает)

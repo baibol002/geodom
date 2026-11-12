@@ -1,7 +1,7 @@
 {# График. Параметры: title (вывод, а не название оси), svg, source, asof (дата), columns и rows — таблица-двойник, csv — ссылка на выгрузку. #}
 <figure class="chart" style="margin-inline:0">
   {% if title %}<h3>{{ title }}</h3>{% endif %}
-  {% if svg %}{{ svg }}{% else %}<p class="few">мало данных</p>{% endif %}
+  {% if svg %}<p class="swipe-hint">график шире экрана — листайте его вбок →</p>{{ svg }}{% else %}<p class="few">мало данных</p>{% endif %}
   <figcaption class="chart-src">
     Источник: {{ source }}{% if asof %}, данные на {{ asof|date:"d.m.Y" }}{% endif %}.
     {% if csv %}<a href="{{ csv }}">Скачать CSV</a>{% endif %}

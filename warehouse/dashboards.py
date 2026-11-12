@@ -674,7 +674,9 @@ def _forecast_block(f, series):
         return None
     rows = list(FactForecast.objects.filter(scope="city", key=settings.CITY_NAME, deal_type=f.deal,
                                             created_on=latest.created_on).order_by("target_month"))
-    valid = series["valid"][-12:]
+    # Неполный текущий месяц в факт не берём: прогноз начинается с него, иначе линия обрывается вниз.
+    first = rows[0].target_month if rows else None
+    valid = [r for r in series["valid"] if first is None or r["month"] < first][-12:]
     table = Table("forecast", "Прогноз медианы", [("Месяц", "month"), ("Горизонт, мес", "int"), (f"Прогноз, {f.unit}", "price"),
                                                   ("Нижняя граница", "price"), ("Верхняя граница", "price"), ("Качество", "text")],
                   [[r.target_month, r.horizon, r.ppm2_pred, r.ppm2_low, r.ppm2_high,
