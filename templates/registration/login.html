@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Вход{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Вход</h1></div>
+<div class="page-head"><h1>Вход</h1><p class="lede">Войдите, чтобы сохранять объявления в избранное, следить за поисками и выставлять свои объявления.</p></div>
 <section class="block auth-box">
   {% if form.errors %}<p class="bad">Логин или пароль не подошли.</p>{% endif %}
   <form method="post">{% csrf_token %}

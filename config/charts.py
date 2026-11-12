@@ -83,8 +83,8 @@ def _render(fig, label, tips=None):
     svg = svg[svg.index("<svg"):]
     svg = re.sub(r"<metadata>.*?</metadata>", "", svg, flags=re.S)
     svg = re.sub(r'<svg ([^>]*?)width="[^"]+" height="[^"]+"', r"<svg \1", svg, count=1)
-    # Шире своего размера график не растягивается: иначе текст узких графиков становится огромным.
-    max_width = round(fig.get_size_inches()[0] * 72)
+    # График растягивается на ширину блока, но не больше чем в 1,35 раза: подписи крупнее, но не огромные.
+    max_width = round(fig.get_size_inches()[0] * 72 * 1.35)
     svg = svg.replace("<svg ", f'<svg role="img" aria-label="{html.escape(label, quote=True)}" '
                                f'style="max-width:{max_width}px" ', 1)
     for gid, tip in (tips or {}).items():
