@@ -1904,11 +1904,13 @@ class FavoritesTests(SiteCase):
         self.user = User.objects.create_user("buyer")
         self.prop = flat("a")
 
-    def test_anonymous_goes_to_login_and_sees_no_button(self):
+    def test_anonymous_goes_to_login_and_is_offered_signup(self):
         self.assertEqual(self.client.get(reverse("favorites")).status_code, 302)
         self.assertEqual(self.client.post(reverse("favorite_toggle", args=[self.prop.pk])).status_code, 302)
         self.assertFalse(Favorite.objects.exists())
-        self.assertNotContains(self.client.get(reverse("listing", args=[self.prop.pk])), "В избранное")
+        card = self.client.get(reverse("listing", args=[self.prop.pk]))
+        self.assertContains(card, "why=favorite")  # кнопка ведёт к регистрации, а не сохраняет
+        self.assertNotContains(card, reverse("favorite_toggle", args=[self.prop.pk]))
 
     def test_toggle(self):
         self.client.force_login(self.user)
