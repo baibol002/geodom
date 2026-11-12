@@ -148,7 +148,10 @@ def analyze_photo(photo):
         r = vision.classify(photo)
     except vision.Unavailable as e:
         return {"error": str(e)}
-    return {"condition": r["label"], "confidence_pct": round(r["confidence"] * 100)}
+    result = {"condition": r["label"], "confidence_pct": round(r["confidence"] * 100)}
+    if r.get("outside"):
+        result["note"] = "на фото дом снаружи: ремонт внутри по нему виден плохо"
+    return result
 
 
 def generate_renovation(photo, style=""):

@@ -70,6 +70,9 @@ class Command(BaseCommand):
         parser.add_argument("--accum", type=int, default=8)
         parser.add_argument("--limit", type=int, default=0, help="взять первые N диалогов (быстрая проба)")
         parser.add_argument("--resume", action="store_true", help="продолжить с последней контрольной точки (сохраняются каждые 100 шагов)")
+        parser.add_argument("--extend", default="", help="дообучить готовый адаптер: виды диалогов через запятую берутся целиком, "
+                                                         "из остальных — --replay случайных, чтобы модель не забыла старое")
+        parser.add_argument("--replay", type=int, default=900)
 
     def handle(self, *args, **o):
         import torch
@@ -86,6 +89,10 @@ class Command(BaseCommand):
         rows = [json.loads(line) for line in path.open(encoding="utf-8")]
         if o["limit"]:
             rows = rows[:o["limit"]]
+        kinds = {k.strip() for k in o["extend"].split(",") if k.strip()}
+        if kinds:
+            other = [r for r in rows if r["kind"] not in kinds]
+            rows = [r for r in rows if r["kind"] in kinds] + random.Random(2).sample(other, min(o["replay"], len(other)))
         tokenizer = AutoTokenizer.from_pretrained(o["base"])
         encoded = [e for e in (encode(tokenizer, r, o["max_len"]) for r in rows) if e]
         random.Random(1).shuffle(encoded)
@@ -100,12 +107,16 @@ class Command(BaseCommand):
         model = AutoModelForCausalLM.from_pretrained(o["base"], quantization_config=quant, dtype=torch.bfloat16, device_map={"": 0})
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         model.enable_input_require_grads()
-        model = get_peft_model(model, LoraConfig(r=o["rank"], lora_alpha=o["rank"] * 2, lora_dropout=0.05, task_type="CAUSAL_LM",
-                                                 target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+        out = settings.AI_DIR / "llm"
+        if kinds:
+            from peft import PeftModel
+            model = PeftModel.from_pretrained(model, out / "geodom-lora", is_trainable=True)
+        else:
+            model = get_peft_model(model, LoraConfig(r=o["rank"], lora_alpha=o["rank"] * 2, lora_dropout=0.05, task_type="CAUSAL_LM",
+                                                     target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
         trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
         self.stdout.write(f"Учится параметров LoRA: {trainable / 1e6:.1f} млн из {sum(p.numel() for p in model.parameters()) / 1e9:.2f} млрд")
 
-        out = settings.AI_DIR / "llm"
         arguments = TrainingArguments(
             output_dir=str(out / "checkpoints"), num_train_epochs=o["epochs"], learning_rate=o["lr"],
             per_device_train_batch_size=o["batch"], per_device_eval_batch_size=o["batch"], gradient_accumulation_steps=o["accum"],

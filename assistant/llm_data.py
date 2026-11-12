@@ -366,6 +366,51 @@ def build(n_search=1400, seed=7):
     for text in ["какой тут ремонт?", "сделай ремонт в скандинавском стиле", "оцени ремонт на фото"]:
         b.add([], text, [({"role": "assistant", "content": "Прикрепите фото комнаты кнопкой со скрепкой и отправьте вопрос ещё раз."}, [])], "photo_missing")
 
+    # 7а. На фото не жильё: сеть ремонта его не оценивает, честно говорим, что увидели
+    scenes = ["снимок экрана компьютера или телефона", "документ или текст", "человек", "машина", "еда", "животное",
+              "рисунок или мем", "природа", "улица или дорога", "логотип или картинка"]
+    ask_any = ask_photo + ["что это за фото?", "это нормальная квартира?", "что скажешь?", "оцени", "глянь", ""]
+    photo_dialogs = []
+    for _ in range(220):
+        seen = rng.choice(scenes)
+        result = {"error": f"На фото не квартира и не дом: похоже, это {seen}. Состояние ремонта определяю только по фото комнат или дома."}
+        final = rng.choice([f"Это не фото квартиры или дома: похоже, на снимке {seen}. Пришлите фото комнаты, и я определю состояние ремонта.",
+                            f"На фото, судя по всему, {seen}, а не жильё, поэтому оценить ремонт не могу. Нужен снимок комнаты или дома."])
+        text = (rng.choice(ask_any) + PHOTO).strip()
+        b.add([], text, b.tool_turn([("analyze_photo", {})], [result], final), "photo_not_room")
+        photo_dialogs.append((text, final, None))
+    for _ in range(160):
+        code, conf = rng.choice(vision.CLASSES), rng.randint(42, 97)
+        text = rng.choice(ask_photo) + PHOTO
+        final = f"Состояние по фото: {vision.LABELS[code]}, уверенность {conf}%."
+        b.add([], text, b.tool_turn([("analyze_photo", {})], [{"condition": vision.LABELS[code], "confidence_pct": conf}], final), "photo")
+        photo_dialogs.append((text, final, (vision.LABELS[code], conf)))
+
+    # 7б. Уточнения после ответа по фото: отвечаем по уже сказанному, сеть заново не вызываем
+    doubt = ["ты уверен?", "а ты вообще понял, что это за фото?", "ты точно понял, что там?", "что на фото?", "почему так решил?",
+             "а ты уверен что это квартира?", "как ты это определил?", "серьёзно?", "ты видишь, что на картинке?"]
+    for text, final, graded in photo_dialogs:
+        history = [{"role": "user", "content": text}, {"role": "assistant", "content": final}]
+        if graded is None:
+            answer = rng.choice(["Да: на этом снимке не жильё, поэтому состояние ремонта я не оценивал. Пришлите фото комнаты или дома.",
+                                 "Нейросеть увидела, что это не квартира и не дом, и оценивать ремонт не стала. С фото комнаты всё получится."])
+        else:
+            label, conf = graded
+            sure = ("уверенность невысокая, поэтому лучше прислать ещё снимки других комнат" if conf < 60
+                    else "но это вывод по одному снимку")
+            answer = rng.choice([f"Нейросеть сначала проверила, что на фото жильё, затем выбрала одно из четырёх состояний: черновая, среднее, хорошее или евро. "
+                                 f"Здесь вышло «{label}» с уверенностью {conf}%, {sure}.",
+                                 f"Я не описываю фото целиком: моя сеть определяет только состояние ремонта. Для этого снимка — «{label}», {conf}%; {sure}."])
+        b.add(history, rng.choice(doubt), [({"role": "assistant", "content": answer}, [])], "photo_followup")
+
+    # 7в. Переспрос «о чём ты?» — поясняем свой прошлый ответ, а не повторяем его
+    unclear = ["на что ты отвечаешь?", "о чём ты?", "что ты имеешь в виду?", "не понял", "я не это спрашивал", "это ответ на что?"]
+    for text, final, graded in photo_dialogs[:120]:
+        history = [{"role": "user", "content": text}, {"role": "assistant", "content": final}]
+        answer = ("Я ответил на ваше фото: " + final[0].lower() + final[1:] + " Если вопрос был о другом, напишите его словами."
+                  ).replace("..", ".")
+        b.add(history, rng.choice(unclear), [({"role": "assistant", "content": answer}, [])], "clarify")
+
     # 8. Без инструментов: приветствие, сброс, не по теме
     intro = ("Здравствуйте! Я GeoDom AI: ищу квартиры и дома в базе, оцениваю цену своей моделью, рассказываю о ценах по районам "
              "и смотрю ремонт по фото. Что ищете?")
@@ -379,6 +424,10 @@ def build(n_search=1400, seed=7):
               "Это вне моей темы. Я отвечаю про квартиры и дома в Бишкеке: что ищете?"]
     for r in by_intent["off_topic"]:
         b.add([], r["text"], [({"role": "assistant", "content": rng.choice(refuse)}, [])], "off_topic")
+    for r in by_intent["off_topic"][:200]:  # не по теме посреди разговора: тоже отказ, без инструментов
+        text, final, _ = rng.choice(photo_dialogs)
+        b.add([{"role": "user", "content": text}, {"role": "assistant", "content": final}], r["text"],
+              [({"role": "assistant", "content": rng.choice(refuse)}, [])], "off_topic")
     for text in ["ты человек?", "кто ты", "ты chatgpt?", "откуда у тебя данные"]:
         b.add([], text, [({"role": "assistant", "content": "Я GeoDom AI, программа на открытой модели, которая работает на этом компьютере. "
                                                            "Объявления и оценки беру из базы GeoDom и её моделей, а не придумываю."}, [])], "about")

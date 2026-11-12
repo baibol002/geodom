@@ -60,12 +60,73 @@ def _load():
 
 
 def reset():
-    global _model
-    _model = None
+    global _model, _gate
+    _model = _gate = None
 
 
-def classify(image):
-    """image — путь, файл или байты. Вернуть {code, label, confidence 0..1, probs}. Unavailable, если модели нет."""
+class NotRoom(Unavailable):
+    """На фото не жильё: сеть ремонта такие снимки не оценивает."""
+
+
+# Что может оказаться на фото. CLIP сравнивает снимок с каждой подписью; сеть ремонта видела только жильё,
+# поэтому остальное отсеиваем до неё. Подписи на английском: так CLIP обучен.
+SCENES = [
+    ("room", "a photo of a room inside an apartment"), ("room", "a photo of a kitchen"), ("room", "a photo of a bathroom"),
+    ("room", "a photo of an empty unfinished room with bare concrete walls"), ("room", "a photo of a bedroom"),
+    ("house", "a photo of a house exterior"), ("house", "a photo of an apartment building facade"),
+    ("снимок экрана компьютера или телефона", "a screenshot of a computer screen"),
+    ("снимок экрана компьютера или телефона", "a screenshot of a phone app"),
+    ("документ или текст", "a photo of a document with text"), ("человек", "a photo of a person"),
+    ("человек", "a selfie"), ("машина", "a photo of a car"), ("еда", "a photo of food"),
+    ("животное", "a photo of an animal"), ("рисунок или мем", "a cartoon drawing or meme"),
+    ("природа", "a landscape photo of nature"), ("улица или дорога", "a photo of a street with cars"),
+    ("логотип или картинка", "a logo or abstract graphic"),
+]
+_gate = None
+
+
+def _load_gate():
+    """CLIP из кэша Hugging Face. Нет библиотек или модели — проверка пропускается, а не ломает сайт."""
+    global _gate
+    with _lock:
+        if _gate is None and not settings.CLIP_MODEL:
+            _gate = False
+        if _gate is None:
+            try:
+                import torch
+                from transformers import CLIPModel, CLIPProcessor
+                model = CLIPModel.from_pretrained(settings.CLIP_MODEL).eval()
+                processor = CLIPProcessor.from_pretrained(settings.CLIP_MODEL)
+                with torch.no_grad():
+                    text = model.get_text_features(**processor(text=[t for _, t in SCENES], return_tensors="pt", padding=True))
+                    text = getattr(text, "pooler_output", text)
+                _gate = (model, processor, text / text.norm(dim=-1, keepdim=True))
+            except Exception:  # noqa: BLE001 — нет модели, сети или библиотеки: работаем без проверки
+                _gate = False
+        return _gate
+
+
+def scene(picture):
+    """(вид, уверенность): 'room', 'house' или русское описание того, что на фото; None, если CLIP недоступен."""
+    import torch
+    gate = _load_gate()
+    if not gate:
+        return None
+    model, processor, text = gate
+    with torch.no_grad():
+        image = model.get_image_features(**processor(images=picture, return_tensors="pt"))
+        image = getattr(image, "pooler_output", image)
+        probs = (100 * image / image.norm(dim=-1, keepdim=True) @ text.T).softmax(-1)[0]
+    totals = {}
+    for (kind, _), p in zip(SCENES, probs.tolist()):
+        totals[kind] = totals.get(kind, 0) + p
+    kind = max(totals, key=totals.get)
+    return kind, totals[kind]
+
+
+def classify(image, check_scene=True):
+    """image — путь, файл или байты. Вернуть {code, label, confidence 0..1, probs, outside}. Unavailable, если
+    модели нет; NotRoom, если на фото не жильё."""
     import torch
     from PIL import Image, UnidentifiedImageError
     net, classes, prepare, device = _load()
@@ -75,12 +136,16 @@ def classify(image):
         picture = Image.open(image).convert("RGB")
     except (UnidentifiedImageError, OSError):
         raise Unavailable("Это не похоже на фотографию: файл не открывается как изображение.") from None
+    seen = scene(picture) if check_scene else None
+    if seen and seen[0] not in ("room", "house"):
+        raise NotRoom(f"На фото не квартира и не дом: похоже, это {seen[0]}. Состояние ремонта определяю только "
+                      "по фото комнат или дома.")
     with torch.no_grad():
         probs = torch.softmax(net(prepare(picture).unsqueeze(0).to(device)), dim=1)[0].cpu().tolist()
     best = max(range(len(classes)), key=probs.__getitem__)
     code = classes[best]
     return {"code": code, "label": LABELS.get(code, code), "confidence": probs[best],
-            "probs": {c: round(p, 4) for c, p in zip(classes, probs)}}
+            "probs": {c: round(p, 4) for c, p in zip(classes, probs)}, "outside": bool(seen and seen[0] == "house")}
 
 
 def majority(results):

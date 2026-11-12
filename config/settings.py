@@ -166,6 +166,8 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:7b")
 OLLAMA_TIMEOUT = int(os.environ.get("OLLAMA_TIMEOUT", 120))
 RENOVATION_CNN = DATA_DIR / "models" / "renovation_cnn.pt"
+# Проверка «на фото жильё?» перед сетью ремонта; пустое значение выключает её
+CLIP_MODEL = os.environ.get("CLIP_MODEL", "openai/clip-vit-base-patch32")
 # Датасеты и тяжёлые веса (гигабайты) держим отдельно от базы: GEODOM_AI_DIR в .env, например D:\geodom-ai
 AI_DIR = Path(os.environ.get("GEODOM_AI_DIR", DATA_DIR / "ai"))
 CNN_DATASET = AI_DIR / "datasets" / "cnn_dataset"

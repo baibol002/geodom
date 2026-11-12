@@ -94,6 +94,7 @@ class ChatPageTests(TestCase):
         self.assertContains(self.client.get(reverse("ai")), "Аналитик цен")
 
 
+@override_settings(CLIP_MODEL="")
 class VisionTests(TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
@@ -118,6 +119,15 @@ class VisionTests(TestCase):
         self.assertIn(result["code"], vision.CLASSES)
         self.assertAlmostEqual(sum(result["probs"].values()), 1, places=3)
         self.assertIn(answer["code"], vision.CLASSES)
+
+    def test_not_a_room_is_not_graded(self):
+        import torch
+        path = self.folder / "renovation_cnn.pt"
+        torch.save({"state_dict": vision.build(vision.CLASSES).state_dict(), "classes": vision.CLASSES}, path)
+        with override_settings(RENOVATION_CNN=path),                 mock.patch("assistant.vision.scene", return_value=("снимок экрана компьютера или телефона", 0.9)):
+            result = tools.analyze_photo(io.BytesIO(jpeg()))
+        self.assertIn("снимок экрана", result["error"])
+        self.assertNotIn("condition", result)
 
     def test_generation_is_off_without_flag(self):
         with override_settings(HEAVY_AI=False):
@@ -194,7 +204,7 @@ class OwnModelsTests(TestCase):
         torch.save({"state_dict": net.state_dict(), "classes": vision.CLASSES, "arch": "mobilenet_v3_large"}, path)
         vision.reset()
         self.addCleanup(vision.reset)
-        with override_settings(RENOVATION_CNN=path):
+        with override_settings(RENOVATION_CNN=path, CLIP_MODEL=""):
             self.assertIn(vision.classify(jpeg())["code"], vision.CLASSES)
 
     def test_dataset_archives_map_to_our_classes(self):
