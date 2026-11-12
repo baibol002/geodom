@@ -160,6 +160,14 @@ class CommandTests(TestCase):
         self.assertAlmostEqual(r["diff_pct"], -20)
 
 
+class SearchDealTests(TestCase):
+    def test_sale_and_rent_are_not_mixed_without_deal(self):
+        listing(1)
+        listing(2, deal_type="rent", price_usd=500, price_per_m2=8)
+        self.assertEqual([c["deal_type"] for c in tools.search_listings(price_max=90000)[1]], ["sale"])
+        self.assertEqual([c["deal_type"] for c in tools.search_listings(price_max=600)[1]], ["rent"])
+
+
 class OwnModelsTests(TestCase):
     """Код вокруг своих моделей: данные для обучения, инструменты, подсказки. Сами веса здесь не нужны."""
 

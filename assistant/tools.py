@@ -72,6 +72,9 @@ def _point(district):
     return settings.CITY_CENTER
 
 
+RENT_BUDGET_BELOW = 5000  # бюджет ниже этого — аренда в месяц, выше — покупка
+
+
 def search_listings(deal=None, property_type=None, rooms=None, price_max=None, price_min=None, district=None, area_min=None,
                     condition=None, material=None, not_first_floor=False):
     qs = clean_qs()
@@ -81,8 +84,11 @@ def search_listings(deal=None, property_type=None, rooms=None, price_max=None, p
         qs = qs.filter(material__in=[material] if isinstance(material, str) else material)
     if not_first_floor:
         qs = qs.exclude(floor=1)
-    if deal in ("sale", "rent"):
-        qs = qs.filter(deal_type=deal)
+    if deal not in ("sale", "rent"):
+        # Продажу с арендой не смешиваем: сделку подсказывает бюджет (90 000 — покупка, 500 — аренда), иначе покупка.
+        budget = float(price_max or price_min or 0)
+        deal = "rent" if 0 < budget < RENT_BUDGET_BELOW else "sale"
+    qs = qs.filter(deal_type=deal)
     if property_type in ("apartment", "house"):
         qs = qs.filter(property_type=property_type)
     if rooms:
