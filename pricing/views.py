@@ -197,7 +197,7 @@ def forecast(request):
 def _no_forecast_reason(scope, fact, version):
     params = (version.params if version else {}) or {}
     if not version:
-        return "Прогноз ещё не считался: нужен запуск шага forecast."
+        return "Прогноз для этого места ещё не рассчитан."
     if scope == "hex" and params.get("short"):
         return f"При истории короче {forecasting.SHORT} месяцев прогноз строится только для города и районов; сейчас месяцев: {params.get('months')}."
     if len(fact) < forecasting.MIN_TRAIN:

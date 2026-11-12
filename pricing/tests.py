@@ -454,7 +454,7 @@ class PagesTest(Quick):
     def test_pages_on_empty_base(self):
         self.assertEqual(self.client.get("/estimate/").status_code, 200)
         page = self.client.get("/forecast/")
-        self.assertContains(page, "Прогноз ещё не считался")
+        self.assertContains(page, "Прогноз для этого места ещё не рассчитан")
         self.assertContains(self.client.get("/models/"), "Модели ещё не обучались")
         self.assertContains(self.client.post("/estimate/", self.form()), "Рабочей модели для этой сделки нет")
 

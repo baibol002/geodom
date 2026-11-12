@@ -34,10 +34,10 @@ MIN_SAMPLE = 5  # меньше 5 объявлений: вместо числа �
 MIN_CORR_MONTHS = 12  # на меньшем числе месяцев корреляция Спирмена почти ничего не значит
 MIN_DISTRICTS = 2  # премия по одному району выдавала бы особенность района за премию
 FEW = "мало данных"
-SOURCE_DAILY = "витрина fact_district_price_daily"
-SOURCE_HEX = "витрина fact_hex_price_daily"
-SOURCE_SNAP = "витрина fact_listing_snapshot"
-SOURCE_MONTHLY = "витрина fact_monthly_price"
+SOURCE_DAILY = "уникальные объявления по районам на дату"
+SOURCE_HEX = "уникальные объявления по участкам карты на дату"
+SOURCE_SNAP = "снимок объявлений на дату"
+SOURCE_MONTHLY = "цены объявлений по месяцам"
 ROOMS = {"1": "1 комната", "2": "2 комнаты", "3": "3 комнаты", "4+": "4 и более", "-": "без комнат"}
 TABS = [("market", "Обзор рынка"), ("market_districts", "Районы и соты"), ("market_premiums", "Ремонт и материал"),
         ("market_dynamics", "Динамика и прогноз"), ("market_construction", "Стоимость строительства"),
@@ -502,7 +502,7 @@ def _bargains(good):
     return {"title": f"Больше всего выгодных предложений в районе {known[0].district}: {num(known[0].bargain_share, 0)}%",
             "svg": charts.ranked([r.district for r in known], [r.bargain_share for r in known], unit="%",
                                  label="Доля выгодных предложений по районам"),
-            "source": "витрина fact_district_price_daily, оценки модели A", "table": table}
+            "source": "объявления по районам и оценки GeoDom", "table": table}
 
 
 def _hex_tables(f):
@@ -640,7 +640,7 @@ def _macro_block(f, series):
             usable[name] = part
             common &= set(part)
     known = ", ".join(f"{MACRO_LABELS[n].lower()}: {len(p)}" for n, p in macro.items())
-    empty = {"title": "Сравнить с курсом и ставкой пока нельзя", "svg": None, "source": "витрины fact_macro и fact_monthly_price",
+    empty = {"title": "Сравнить с курсом и ставкой пока нельзя", "svg": None, "source": "курс и ставки Нацбанка, цены объявлений по месяцам",
              "table": None, "note": (f"Для сравнения нужно минимум три общих месяца с рядом цены. Месяцев в витрине сейчас: {known}. "
                                      "Курс копится со временем, ставки загружает администратор.")}
     if not usable:
@@ -665,7 +665,7 @@ def _macro_block(f, series):
     title = (f"С {month_text(base)} быстрее всего росло: {leader.lower()}, индекс {num(change[leader], 1)}"
              if change[leader] >= 100 else f"С {month_text(base)} все показатели снизились")
     return {"title": title, "svg": charts.line(lines, unit="индекс", label="Цена за м², курс и ставка, индексы"),
-            "source": "витрины fact_macro и fact_monthly_price", "table": table, "note": ""}
+            "source": "курс и ставки Нацбанка, цены объявлений по месяцам", "table": table, "note": ""}
 
 
 def _forecast_block(f, series):
@@ -690,7 +690,7 @@ def _forecast_block(f, series):
                   "lo": y0 + [r.ppm2_low for r in rows], "hi": y0 + [r.ppm2_high for r in rows]})
     return {"title": f"Прогноз на {month_text(last.target_month)}: {price(last.ppm2_pred)} {f.unit}, интервал {price(last.ppm2_low)}–{price(last.ppm2_high)}",
             "svg": charts.line(lines, unit=f.unit, label="Факт и прогноз медианы цены за м²"),
-            "source": "витрины fact_forecast и fact_monthly_price", "table": table,
+            "source": "прогноз GeoDom и цены объявлений по месяцам", "table": table,
             "quality": FORECAST_QUALITY.get(last.quality, last.quality), "version": last.model_version,
             "all_types": f.ptype != "all"}
 
@@ -781,7 +781,7 @@ def construction(f):
     leader = max(final, key=final.get)
     months_n = len(rows)
     chart = {"title": f"За {months_n} {plural(months_n, 'месяц', 'месяца', 'месяцев')} сильнее всего изменился показатель «{leader}»: индекс {num(final[leader], 1)}",
-             "svg": charts.line(lines, unit="индекс", label="Индексы цен материалов"), "source": "витрина fact_material_price, " + _material_sources(),
+             "svg": charts.line(lines, unit="индекс", label="Индексы цен материалов"), "source": "цены строительных материалов" + _material_sources(),
              "table": table}
     corr = correlations(series, housing)
     corr_rows, best = [], None

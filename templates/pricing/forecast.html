@@ -28,7 +28,7 @@
   <h2>{{ chart_title }}</h2>
   <p class="note"><strong>Качество:</strong> {{ quality }}</p>
   <p class="note">Алгоритм: {{ algorithm }}. Версия модели: {{ rows.0.model_version }}. Оценка модели, не гарантия цены.</p>
-  {% include "includes/chart.html" with svg=svg source="fact_monthly_price и fact_forecast" asof=rows.0.created_on columns=chart_columns rows=chart_rows %}
+  {% include "includes/chart.html" with svg=svg source="цены объявлений по месяцам и прогноз GeoDom" asof=rows.0.created_on columns=chart_columns rows=chart_rows %}
   <div class="table-wrap"><table class="data">
     <thead><tr><th>Месяц</th><th class="num">Горизонт, мес.</th><th class="num">Прогноз, {{ unit }}</th><th class="num">Нижняя граница</th><th class="num">Верхняя граница</th></tr></thead>
     <tbody>{% for r in rows %}<tr><td>{{ r.target_month|date:"m.Y" }}</td><td class="num">{{ r.horizon }}</td><td class="num">{{ r.ppm2_pred|num:1 }}</td><td class="num">{{ r.ppm2_low|num:1 }}</td><td class="num">{{ r.ppm2_high|num:1 }}</td></tr>{% endfor %}</tbody>
@@ -38,7 +38,7 @@
 <section class="block">
   <h2>Прогноза для этой ячейки нет</h2>
   <p class="notice">{{ reason }}</p>
-  {% if svg %}{% include "includes/chart.html" with title="Что известно: факт по месяцам" svg=svg source="fact_monthly_price" columns=chart_columns rows=chart_rows %}{% else %}<p class="few">Нет данных: в ряду нет месяцев с 5 и более объявлениями.</p>{% endif %}
+  {% if svg %}{% include "includes/chart.html" with title="Что известно: факт по месяцам" svg=svg source="цены объявлений по месяцам" columns=chart_columns rows=chart_rows %}{% else %}<p class="few">Нет данных: в ряду нет месяцев с 5 и более объявлениями.</p>{% endif %}
 </section>
 {% endif %}
 

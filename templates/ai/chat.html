@@ -9,7 +9,7 @@
 
 <section class="chat-shell">
   <div class="chat-top">
-    <span class="ai-status {% if working %}ai-on{% else %}ai-off{% endif %}">{% if working %}● Помощник на связи{% else %}Языковая модель не запущена: отвечает упрощённый помощник, он понимает запросы о подборе жилья{% endif %}</span>
+    <span class="ai-status {% if working %}ai-on{% else %}ai-off{% endif %}">{% if working %}● Помощник на связи{% else %}Помощник работает в упрощённом режиме: подбирает жильё и называет цены, но понимает не всё{% endif %}</span>
     {% if history %}<form method="post">{% csrf_token %}<button class="btn btn-small" name="action" value="reset">Новый диалог</button></form>{% endif %}
   </div>
 
