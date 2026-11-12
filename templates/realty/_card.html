@@ -1,4 +1,4 @@
-{# Карточка объявления: список, главная. Нужны p, here, favorite_ids, bargain_pct. #}
+{# Карточка объявления: список, главная. Нужны p, here, favorite_ids, bargain_pct; compare_ids — из контекста сайта. #}
   <article class="lcard">
     <a class="lc-photo" href="{% url 'listing' p.pk %}" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}">
       {% with photo=p.photos.all.0 %}{% if photo %}<img src="{{ photo.image.url }}" alt="Фото: {{ p.address|default:'объявление' }}" loading="lazy">
@@ -10,8 +10,11 @@
     {% else %}
     <a class="lc-fav lc-fav-link" href="{% url 'signup' %}?next={{ here|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации" aria-label="В избранное"><span>♥</span></a>
     {% endif %}
+    <form method="post" action="{% url 'compare_toggle' p.pk %}" class="lc-cmp">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <button class="{% if p.pk in compare_ids %}on{% endif %}" title="{% if p.pk in compare_ids %}Убрать из сравнения{% else %}Добавить к сравнению{% endif %}" aria-pressed="{% if p.pk in compare_ids %}true{% else %}false{% endif %}">⇄</button></form>
     <div class="lc-body">
       <p class="lc-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> / мес</small>{% endif %}</p>
+      <p class="lc-kgs">≈ {{ p.price_usd|kgs }}</p>
       <p class="lc-facts">{% if p.rooms %}{{ p.rooms }} комн. · {% endif %}{{ p.area|num }} м²{% if p.floor is not None %} · {{ p.floor }}{% if p.floors_total %}/{{ p.floors_total }}{% endif %} эт.{% endif %}</p>
       <p class="lc-addr"><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a></p>
       <p class="lc-district">{{ p.district|default:"район не определён" }} · {{ p.price_per_m2|num }} $/м²</p>

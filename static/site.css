@@ -753,3 +753,106 @@ html[data-theme="dark"] .leaflet-container .leaflet-control-attribution { backgr
 /* переключатель темы */
 .theme-toggle { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; cursor: pointer; font-size: 17px; line-height: 1; display: grid; place-items: center; }
 .theme-toggle:hover { background: rgba(255, 255, 255, .12); }
+
+/* ---- страница объявления: шапка, карточка цены, рынок, ипотека; сравнение ---- */
+.head-crumbs { position: relative; z-index: 1; font-size: 13.5px; color: #a8d4c9; margin: 0 0 10px; }
+.head-crumbs a { color: #e3f4ef; font-weight: 500; }
+.head-crumbs span { color: #a8d4c9; }
+.badges { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.badges:empty { display: none; }
+.badge { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: rgba(255, 255, 255, .14); color: #fff; }
+.badge-good { background: #19a463; }
+.badge-bad { background: #d9473e; }
+.badge-info { background: rgba(255, 255, 255, .22); }
+.card-top:has(.price-card) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; gap: 20px; }
+.card-top:has(.price-card) .gallery-empty { display: block; }
+.card-top:has(.price-card) .gallery-empty .lc-photo { width: 100%; aspect-ratio: auto; height: clamp(220px, 34vw, 420px); border-radius: var(--radius); display: grid; place-items: center; }
+.price-card { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; display: flex; flex-direction: column; gap: 6px; }
+.price-card p { margin: 0; }
+.pc-price { font: 700 30px/1.1 var(--head); letter-spacing: -.02em; }
+.pc-price small { font: 400 15px var(--font); color: var(--ink-3); }
+.pc-kgs { font-size: 17px; color: var(--ink-2); font-weight: 500; }
+.pc-ppm2 { font-size: 14px; color: var(--ink-3); }
+.pc-mortgage { display: flex; flex-direction: column; margin: 8px 0 2px; padding: 11px 14px; border-radius: 12px; text-decoration: none; color: #fff; background: linear-gradient(120deg, var(--brand-600), var(--brand-500)); }
+.pc-mortgage b { font-size: 16px; }
+.pc-mortgage small { opacity: .85; color: inherit; }
+.pc-mortgage:hover { color: #fff; filter: brightness(1.08); }
+.pc-est { font-size: 15px; color: var(--ink-2); padding: 8px 0 4px; border-top: 1px solid var(--line); margin-top: 6px !important; }
+.pc-est b { color: var(--ink); }
+.pc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.pc-actions form { margin: 0; }
+.btn.on { background: var(--brand-100); border-color: var(--brand-500); }
+.pc-source { font-size: 13.5px; color: var(--ink-3); }
+.lc-kgs { font-size: 13px; color: var(--ink-3); margin-top: -1px !important; }
+.lc-cmp { position: absolute; top: 10px; right: 56px; margin: 0; }
+.lc-cmp button { width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; font-size: 17px; line-height: 1; color: #6f827c; background: rgba(255, 255, 255, .94); box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.lc-cmp button:hover, .lc-cmp button.on { color: #fff; background: var(--brand-600); }
+.compare-link { padding: 7px 13px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff !important; text-decoration: none; font-size: 14px; white-space: nowrap; }
+.compare-link b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; border-radius: 10px; background: var(--accent); font-size: 12px; }
+.compare-link:hover, .compare-link.on { background: rgba(255, 255, 255, .24); }
+
+.market-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.market-head h2 { margin: 0; }
+.acc { font-size: 14px; font-weight: 600; padding: 4px 11px; border-radius: 999px; }
+.acc-high { background: var(--brand-100); color: var(--good); }
+.acc-medium { background: var(--sun-50); color: var(--sun-700); }
+.acc-low { background: #fde8e6; color: var(--bad); }
+.market-main { font-size: 18px; margin: 12px 0 0; }
+.scale { position: relative; height: 14px; margin: 64px 4px 6px; border-radius: 7px; background: linear-gradient(90deg, #2fbf71 0%, #9bd34a 35%, #f2c94c 50%, #f2994a 70%, #eb5757 100%); }
+.scale-band { position: absolute; top: -5px; bottom: -5px; border: 2px solid rgba(255, 255, 255, .9); border-radius: 9px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+.scale-mark { position: absolute; top: 50%; width: 0; height: 0; }
+.scale-mark i { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.scale-mark em { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font: 500 12.5px/1.2 var(--font); font-style: normal; color: var(--ink-2); }
+.scale-mark.al-l em { transform: translateX(-12px); }
+.scale-mark.al-r em { transform: translateX(calc(-100% + 12px)); }
+.mark-price { z-index: 2; }
+.mark-price i { width: 6px; height: 34px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.mark-price em { bottom: 22px; padding: 3px 8px; border-radius: 7px; background: var(--ink); color: var(--paper); font-weight: 700; }
+.mark-model i { width: 14px; height: 14px; background: var(--paper); border: 3px solid var(--sky-600); transform: translate(-50%, -50%) rotate(45deg); }
+.mark-model em { top: 14px; color: var(--sky-600); }
+.mark-median i { width: 4px; height: 22px; background: var(--paper); border-radius: 2px; box-shadow: 0 0 0 1px var(--ink-3); }
+.mark-median em { top: 32px; }
+.scale-legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); margin: 46px 0 12px; }
+.howto { margin: 10px 0; }
+.howto summary { cursor: pointer; color: var(--brand-600); font-weight: 600; }
+.howto p { color: var(--ink-2); max-width: 80ch; }
+.market-links { font-size: 14.5px; margin: 10px 0 0; }
+
+.mort-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 22px; margin: 14px 0; }
+.mort-grid .field { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+.mort-grid output { font-weight: 700; color: var(--ink); }
+.mort-grid input[type=range] { width: 100%; accent-color: var(--brand-600); padding: 0; border: 0; background: none; }
+.mort-result { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 6px 0 12px; }
+.mort-result > div { background: var(--wash); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.mort-result small { color: var(--ink-3); font-size: 12.5px; }
+.mort-result b { font: 700 19px/1.25 var(--head); letter-spacing: -.01em; }
+.mort-result > div:first-child { background: var(--brand-100); }
+
+.cmp-wrap { overflow-x: auto; background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); }
+table.cmp { border-collapse: collapse; width: 100%; min-width: 640px; table-layout: fixed; }
+.cmp thead th:first-child, .cmp tbody th { width: 170px; }
+.cmp th, .cmp td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cmp thead th { vertical-align: bottom; min-width: 170px; font-weight: 500; }
+.cmp thead th form { margin: 8px 0 0; }
+.cmp tbody th { color: var(--ink-3); font-weight: 500; white-space: nowrap; position: sticky; left: 0; background: var(--paper); }
+.cmp td.best { background: var(--brand-50); font-weight: 600; }
+.cmp td.good { color: var(--good); }
+.cmp td.bad { color: var(--bad); }
+.best-tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--brand-100); color: var(--good); }
+.cmp-photo { display: grid; place-items: center; height: 150px; border-radius: 12px; overflow: hidden; margin-bottom: 8px; background: color-mix(in srgb, var(--c) 30%, var(--wash)); text-decoration: none; color: var(--ink-2); font-size: 13px; }
+.cmp-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 860px) {
+  .card-top:has(.price-card) { grid-template-columns: 1fr; }
+  .mort-grid { grid-template-columns: 1fr; }
+  .mort-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scale-mark em { font-size: 11.5px; }
+  .mort-result b { font-size: 16px; }
+}
+
+:root[data-theme="dark"] .lc-cmp button { background: rgba(21, 34, 37, .92); color: #9fb3ad; }
+:root[data-theme="dark"] .lc-cmp button.on, :root[data-theme="dark"] .lc-cmp button:hover { background: var(--brand-500); color: #061a17; }
+:root[data-theme="dark"] .acc-low { background: #3a1a18; }
+:root[data-theme="dark"] .scale-band { border-color: rgba(255, 255, 255, .75); }
+:root[data-theme="dark"] .btn.on { background: var(--brand-100); color: var(--ink); }
+:root[data-theme="dark"] .pc-mortgage, :root[data-theme="dark"] .pc-mortgage:hover { color: #061a17; }

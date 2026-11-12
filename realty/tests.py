@@ -1764,15 +1764,15 @@ class CardTests(SiteCase):
 
     def test_estimate_mark_and_caption(self):
         response = self.card(flat("a", est_ppm2=880, est_low=800, est_high=960, est_diff_pct=13.6, est_version="v1"))
-        self.assertContains(response, "дороже рынка на 14%")
+        self.assertContains(response, "Дороже рынка на 14%")
         self.assertContains(response, "Это оценка, а не гарантия цены")
         self.assertContains(response, "$" + num(52800))
-        self.assertContains(self.card(flat("b", est_ppm2=1200, est_diff_pct=-9.4)), "дешевле рынка на 9%")
-        self.assertContains(self.card(flat("c", est_ppm2=1000, est_diff_pct=0.2)), "на уровне рынка")
+        self.assertContains(self.card(flat("b", est_ppm2=1200, est_diff_pct=-9.4)), "Дешевле рынка на 9%")
+        self.assertContains(self.card(flat("c", est_ppm2=1000, est_diff_pct=0.2)), "На уровне рынка")
         self.assertEqual(self.card(flat("d", est_ppm2=990, est_diff_pct=3)).context["estimate"]["tone"], "")
 
     def test_missing_estimate_is_said_in_words(self):
-        self.assertContains(self.card(flat("a")), "Оценки GeoDom для этого объявления нет")
+        self.assertContains(self.card(flat("a")), "Оценки GeoDom нет")
 
     def test_district_marked_approximate(self):
         self.assertContains(self.card(flat("a", district_approx=True)), "определён приближённо")
@@ -2301,3 +2301,90 @@ class AccessTests(SiteCase):
         flat("a")
         response = self.client.get(reverse("listings"))
         self.assertContains(response, "why=favorite")
+
+
+class MarketBlockTests(SiteCase):
+    """Цена против рынка, ипотека, сомы и сравнение до 5 объявлений на странице объявления."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_position_against_similar_and_model(self):
+        from realty import market
+        for i, price in enumerate([54000, 57000, 60000, 63000, 66000, 69000, 72000, 75000, 78000]):
+            flat(f"s{i}", price_usd=price)
+        prop = flat("x", price_usd=48000, est_ppm2=1000, est_low=900, est_high=1100)
+        pos = market.market_position(prop)
+        self.assertEqual(pos["count"], 9)
+        self.assertEqual(pos["median"], 1100)
+        self.assertEqual(pos["vs_median"], -27)
+        self.assertEqual(pos["pos"]["median"], 50.0)
+        self.assertLess(pos["pos"]["price"], pos["pos"]["model"])
+        self.assertTrue(pos["agree"])
+        self.assertEqual(pos["accuracy"], "medium")
+        response = self.client.get(reverse("listing", args=[prop.pk]))
+        self.assertContains(response, "Цена против рынка")
+        self.assertContains(response, "27% дешевле")
+        self.assertContains(response, "Точность: средняя")
+
+    def test_disagreement_lowers_accuracy(self):
+        from realty import market
+        for i in range(14):
+            flat(f"s{i}", price_usd=60000 + i * 300)
+        prop = flat("x", est_ppm2=1400, est_low=1300, est_high=1500)
+        pos = market.market_position(prop)
+        self.assertFalse(pos["agree"])
+        self.assertEqual(pos["accuracy"], "medium")
+        self.assertIn("расходятся", pos["reasons"][-1])
+
+    def test_few_similar_means_low_accuracy(self):
+        from realty import market
+        prop = flat("x", est_ppm2=1000, est_low=500, est_high=1500)
+        pos = market.market_position(prop)
+        self.assertEqual((pos["count"], pos["accuracy"], pos["median"]), (0, "low", None))
+
+    def test_mortgage_payment_formula(self):
+        from realty import market
+        self.assertAlmostEqual(market.monthly_payment(1_000_000, 12, 10), 14347.09, places=1)
+        self.assertAlmostEqual(market.monthly_payment(120_000, 0, 10), 1000)
+        prop = flat("x")
+        response = self.client.get(reverse("listing", args=[prop.pk]))
+        self.assertContains(response, "Ипотечный калькулятор")
+        self.assertContains(response, "Ипотека от")
+        rent = flat("r", deal_type="rent", price_usd=500)
+        self.assertNotContains(self.client.get(reverse("listing", args=[rent.pk])), "Ипотечный калькулятор")
+
+    def test_price_in_som(self):
+        from realty.templatetags.geodom import kgs
+        with mock.patch("realty.market.usd_rate", return_value=(87.5, None)):
+            self.assertEqual(kgs(67500), num(5906000) + " сом")
+            self.assertEqual(kgs(500), num(43750) + " сом")
+
+    def test_compare_up_to_five_without_login(self):
+        props = [flat(f"c{i}", price_usd=60000 + i * 1000, est_ppm2=1000, est_diff_pct=i * 2 - 4) for i in range(6)]
+        for prop in props[:5]:
+            self.client.post(reverse("compare_toggle", args=[prop.pk]), {"next": reverse("listings")})
+        response = self.client.post(reverse("compare_toggle", args=[props[5].pk]), follow=True)
+        self.assertContains(response, "не больше 5")
+        page = self.client.get(reverse("listing_compare"))
+        self.assertEqual([p.pk for p in page.context["props"]], [p.pk for p in props[:5]])
+        self.assertContains(page, "Цена против оценки")
+        self.assertContains(page, "лучше")
+        self.assertContains(page, "Сравнение <b>5</b>")
+        self.client.post(reverse("compare_toggle", args=[props[0].pk]))
+        self.assertEqual(len(self.client.get(reverse("listing_compare")).context["props"]), 4)
+
+    def test_guest_with_compare_list_is_not_served_cached_page(self):
+        prop = flat("x")
+        with self.settings(PAGE_CACHE_SECONDS=60):
+            self.client.get(reverse("listing", args=[prop.pk]))  # чистая копия в кэше
+            self.client.post(reverse("compare_toggle", args=[prop.pk]))
+            self.assertContains(self.client.get(reverse("listing", args=[prop.pk])), "В сравнении")
+
+    def test_headline_and_breadcrumbs(self):
+        prop = flat("x", rooms=2, area=56.3, floor=5, floors_total=18)
+        response = self.client.get(reverse("listing", args=[prop.pk]))
+        self.assertContains(response, "2-комн. квартира, 56,3 м², 5/18 этаж")
+        self.assertContains(response, "district=%D0%A6%D0%B5%D0%BD%D1%82%D1%80")

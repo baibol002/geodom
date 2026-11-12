@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Сравнение объявлений{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Сравнение объявлений</h1>
+  <p class="lede">До {{ max }} объявлений рядом. Лучшее значение в строке выделено, а строка «Цена против оценки» показывает, где переплата, а где выгода по мнению модели GeoDom.</p>
+</div>
+
+{% if not props %}
+<div class="empty">
+  <p>Пока ничего не выбрано. Нажмите <b>⇄</b> на карточке объявления или «К сравнению» на его странице.</p>
+  <p><a class="btn btn-main" href="{% url 'listings' %}">Перейти к объявлениям</a></p>
+</div>
+{% else %}
+{% if mixed %}<p class="notice notice-warn">В сравнении есть и продажа, и аренда: цены таких объявлений сравнивать нельзя.</p>{% endif %}
+<div class="cmp-wrap">
+<table class="cmp">
+  <thead><tr><th></th>
+  {% for p in props %}<th>
+    <a class="cmp-photo" href="{% url 'listing' p.pk %}" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}">{% with photo=p.photos.all.0 %}{% if photo %}<img src="{{ photo.image.url }}" alt="" loading="lazy">{% else %}<span>{% if p.rooms %}{{ p.rooms }}-комн. · {% endif %}{{ p.area|num }} м²</span>{% endif %}{% endwith %}</a>
+    <a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a>
+    <form method="post" action="{% url 'compare_toggle' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button class="btn btn-small">Убрать</button></form>
+  </th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for value, best, tone in row.cells %}<td class="{% if best %}best{% endif %}{% if tone %} {{ tone }}{% endif %}">{{ value }}{% if best %} <span class="best-tag">лучше</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="few">Цены в сомах — пересчёт по последнему курсу Нацбанка. Оценка модели — ориентир, а не гарантия цены. Список сравнения хранится в этом браузере, входить на сайт не нужно.</p>
+{% endif %}
+{% endblock %}

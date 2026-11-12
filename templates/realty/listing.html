@@ -1,30 +1,21 @@
 {% extends "base.html" %}
-{% block title %}{{ p.address|default:"Объявление" }}{% endblock %}
+{% block title %}{{ headline }}{% if p.address %}, {{ p.address }}{% endif %}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>{{ p.address|default:"Адрес не указан" }}</h1>
-  <p class="lede">{{ p.get_deal_type_display }}, {{ p.get_property_type_display|lower }}{% if p.rooms %}, комнат: {{ p.rooms }}{% endif %}, {{ p.area|num }} м²{% if p.district %}, {{ p.district }}{% endif %}</p>
+<div class="page-head listing-head">
+  <nav class="crumbs head-crumbs" aria-label="Где вы"><a href="{% url 'home' %}">Главная</a> › <a href="{{ deal_listings }}">{% if p.deal_type == "rent" %}Аренда{% else %}Продажа{% endif %}</a>{% if district_listings %} › <a href="{{ district_listings }}">{{ p.district }}</a>{% endif %} › <span>{{ headline }}</span></nav>
+  <h1>{{ headline }}</h1>
+  <p class="lede">{{ p.address|default:"Адрес не указан" }}{% if p.district %}, {{ p.district }}{% endif %}{% if on_map %} · <a href="#where">На карте</a>{% endif %}</p>
+  <p class="badges">
+    {% if estimate.mark %}<span class="badge badge-{{ estimate.tone|default:'fair' }}">{{ estimate.mark|capfirst }}</span>{% endif %}
+    {% if p.price_drops %}<span class="badge badge-info">Цену снижали: {{ p.price_drops }} раз</span>{% endif %}
+    {% if p.condition and p.condition != "unknown" %}<span class="badge">{{ p.get_condition_display }}</span>{% endif %}
+  </p>
 </div>
 
 {% if p.duplicate_of %}<p class="notice notice-warn">Это дубликат другого объявления, поэтому в расчёты оно не входит. <a href="{% url 'listing' p.duplicate_of.pk %}">Оригинал: {{ p.duplicate_of.address|default:"объявление" }}</a></p>{% endif %}
 {% if not p.is_active %}<p class="notice notice-warn">Объявление снято с публикации или больше не встречается в выгрузке.</p>{% endif %}
 {% if p.geo_suspect %}<p class="notice notice-warn">Координаты под подозрением: в этой точке слишком много объявлений с разными адресами. На карте оно серое и в расчёты не входит.</p>{% endif %}
 {% if p.is_outlier %}<p class="notice notice-warn">Цена за м² сильно отличается от соседних объявлений: она помечена как выброс и в расчёты не входит.</p>{% endif %}
-
-{% if estimate %}
-<div class="verdict verdict-{% if estimate.tone == 'good' %}good{% elif estimate.tone == 'bad' %}bad{% else %}fair{% endif %}">
-  <p class="verdict-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> в месяц</small>{% endif %}</p>
-  <div>
-    <p class="verdict-main">{% if estimate.mark %}Цена {{ estimate.mark }}{% else %}Цена близка к оценке{% endif %}</p>
-    <p>По оценке GeoDom такой объект стоит около {{ estimate.total|usd }}{% if estimate.total_low is not None %}, обычно от {{ estimate.total_low|usd }} до {{ estimate.total_high|usd }}{% endif %}. Это оценка, а не гарантия цены.</p>
-  </div>
-</div>
-{% else %}
-<div class="verdict verdict-fair">
-  <p class="verdict-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> в месяц</small>{% endif %}</p>
-  <div><p class="verdict-main">Оценки GeoDom для этого объявления нет</p><p>Оценка появляется у активных объявлений с точным адресом. {{ p.price_per_m2|num }} {{ unit }}.</p></div>
-</div>
-{% endif %}
 
 <div class="card-top">
 {% with photos=p.photos.all %}
@@ -33,23 +24,75 @@
   {% empty %}<div class="lc-photo" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}"><span class="lc-empty"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M8 26 32 6l24 20v24a2 2 0 0 1-2 2H40V36H24v16H10a2 2 0 0 1-2-2z"/></svg><span>{% if p.rooms %}{{ p.rooms }}-комн. · {% endif %}{{ p.area|num }} м²</span><small>продавец не добавил фото{% if original %} — они могут быть в оригинале объявления{% endif %}</small></span></div>{% endfor %}
 </div>
 {% endwith %}
-<div class="card-actions">
+<aside class="price-card">
+  <p class="pc-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> в месяц</small>{% endif %}</p>
+  <p class="pc-kgs">≈ {{ p.price_usd|kgs }}</p>
+  <p class="pc-ppm2">{{ p.price_per_m2|num }} {{ unit }}</p>
+  {% if mortgage %}<a class="pc-mortgage" href="#mortgage"><b>Ипотека от {{ mortgage.monthly|num }} сом/мес</b><small>посчитать под свой банк</small></a>{% endif %}
+  {% if estimate %}<p class="pc-est">Оценка GeoDom: <b>{{ estimate.total|usd }}</b>{% if estimate.total_low is not None %}<br><small>обычно от {{ estimate.total_low|usd }} до {{ estimate.total_high|usd }}</small>{% endif %}<br><small>Это оценка, а не гарантия цены.</small></p>
+  {% else %}<p class="pc-est few">Оценки GeoDom нет: она появляется у активных объявлений с точным адресом.</p>{% endif %}
+  <div class="pc-actions">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small{% if is_favorite %} on{% endif %}"{% if is_favorite %} title="Убрать из избранного"{% endif %}>{% if is_favorite %}♥ В избранном{% else %}♡ В избранное{% endif %}</button></form>
+    {% else %}
+    <a class="btn btn-small" href="{% url 'signup' %}?next={{ request.path|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации">♡ В избранное</a>
+    {% endif %}
+    <form method="post" action="{% url 'compare_toggle' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}"><button class="btn btn-small{% if in_compare %} on{% endif %}">{% if in_compare %}⇄ В сравнении{% else %}⇄ К сравнению{% endif %}</button></form>
+    <button type="button" class="btn btn-small" data-share>Поделиться</button>
+  </div>
   {% if user.is_authenticated and p.owner_id == user.id %}<a class="btn btn-small" href="{% url 'listing_edit' p.pk %}">Изменить моё объявление</a>{% endif %}
-  {% if original %}<a href="{{ original }}" rel="noopener noreferrer nofollow">Оригинал объявления на {{ p.get_source_display }}</a>{% else %}<span class="few">Ссылки на оригинал нет{% if p.source == "demo" %}: это демонстрационная запись{% endif %}.</span>{% endif %}
-  {% if user.is_authenticated %}
-  <form method="post" action="{% url 'favorite_toggle' p.pk %}">{% csrf_token %}<button class="btn btn-small">{% if is_favorite %}♥ Убрать из избранного{% else %}♡ В избранное{% endif %}</button></form>
-  {% else %}
-  <a class="btn btn-small" href="{% url 'signup' %}?next={{ request.path|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации">♡ В избранное</a>
-  {% endif %}
+  <p class="pc-source">{% if original %}<a href="{{ original }}" rel="noopener noreferrer nofollow">Оригинал на {{ p.get_source_display }}</a>: там контакты продавца{% else %}Ссылки на оригинал нет{% if p.source == "demo" %}: это демонстрационная запись{% endif %}.{% endif %}</p>
+</aside>
 </div>
-</div>
+
+{% if position %}
+<section class="block market">
+  <div class="market-head">
+    <h2>Цена против рынка</h2>
+    <span class="acc acc-{{ position.accuracy }}" title="Насколько можно доверять выводу">Точность: {{ position.accuracy_label }}</span>
+  </div>
+  <p class="market-main">{% if position.vs_median is not None %}{% if position.vs_median == 0 %}За м² как у похожих объявлений рядом.{% elif position.vs_median < 0 %}За м² на <b class="good">{{ position.vs_median|absround }}% дешевле</b> похожих объявлений рядом.{% else %}За м² на <b class="bad">{{ position.vs_median }}% дороже</b> похожих объявлений рядом.{% endif %}{% else %}Похожих объявлений рядом мало, поэтому сравниваем только с оценкой модели.{% endif %}</p>
+  <div class="scale" role="img" aria-label="Положение цены на шкале от ниже рынка до выше рынка">
+    {% if position.pos.q1 is not None %}<span class="scale-band" style="left:{{ position.pos.q1|stringformat:'s' }}%;width:calc({{ position.pos.q3|stringformat:'s' }}% - {{ position.pos.q1|stringformat:'s' }}%)" title="Здесь половина похожих объявлений"></span>{% endif %}
+    {% if position.pos.median is not None %}<span class="scale-mark mark-median al-{{ position.align.median }}" style="left:{{ position.pos.median|stringformat:'s' }}%"><i></i><em>похожие: {{ position.median|num }} $</em></span>{% endif %}
+    {% if position.pos.model is not None %}<span class="scale-mark mark-model al-{{ position.align.model }}" style="left:{{ position.pos.model|stringformat:'s' }}%"><i></i><em>модель: {{ position.model|num }} $</em></span>{% endif %}
+    <span class="scale-mark mark-price al-{{ position.align.price }}" style="left:{{ position.pos.price|stringformat:'s' }}%"><i></i><em>это объявление: {{ position.price|num }} $</em></span>
+  </div>
+  <div class="scale-legend"><span>Ниже рынка</span><span>Средняя цена</span><span>Выше рынка</span></div>
+  {% if position.agree is not None %}<p>{% if position.agree %}Оценка модели и похожие объявления сходятся: этому выводу можно доверять больше.{% else %}Оценка модели и похожие объявления расходятся на {{ position.gap }}%: возможно, у объявления есть особенности (ремонт, вид, этаж), которых нет в данных. Посмотрите фото и описание.{% endif %}</p>{% endif %}
+  <details class="howto"><summary>Как мы это посчитали</summary>
+    <p>Мы сравнили цену за м² с двумя ориентирами. Первый — <b>оценка модели GeoDom</b>: она учитывает точку на карте, комнаты, площадь, этаж, ремонт, материал дома. Второй — <b>{{ position.count }} похожих объявлений</b>: та же сделка{% if p.rooms %}, {{ p.rooms }}-комн.{% endif %}, площадь ±25%, в радиусе {{ position.ring_km }}. Зелёная полоса показывает, где цены у половины похожих.</p>
+    <p>Точность {{ position.accuracy_label }}: {% for r in position.reasons %}{{ r }}{% if not forloop.last %}; {% endif %}{% endfor %}. Это цены предложения, а не сделок, и не гарантия стоимости.</p>
+  </details>
+  <p class="market-links">{% if similar %}<a href="#similar">Похожие объявления рядом</a> · {% endif %}<a href="{{ district_prices }}">Цены по районам</a> · <a href="{% url 'estimate' %}">Оценить свою квартиру</a></p>
+</section>
+{% endif %}
+
+{% if mortgage %}
+<section class="block mortgage" id="mortgage" data-price="{{ mortgage.price_kgs }}">
+  <h2>Ипотечный калькулятор</h2>
+  <p class="few">Подвигайте условия под свой банк. Ставка по умолчанию — примерная{% if mortgage.rate_from_data %}, из данных Нацбанка{% else %} для коммерческих банков; у госпрограмм она ниже{% endif %}.</p>
+  <div class="mort-grid">
+    <label class="field">Первый взнос: <output data-show="down">{{ mortgage.down }}%</output><input type="range" min="0" max="90" step="5" value="{{ mortgage.down }}" data-m="down"></label>
+    <label class="field">Срок: <output data-show="years">{{ mortgage.years }} лет</output><input type="range" min="1" max="25" step="1" value="{{ mortgage.years }}" data-m="years"></label>
+    <label class="field">Ставка, % годовых<input type="number" min="0" max="40" step="0.1" value="{{ mortgage.rate|stringformat:'s' }}" data-m="rate" inputmode="decimal"></label>
+  </div>
+  <div class="mort-result">
+    <div><small>Платёж в месяц</small><b data-out="pay">{{ mortgage.monthly|num }} сом</b></div>
+    <div><small>Первый взнос</small><b data-out="first">—</b></div>
+    <div><small>Переплата банку</small><b data-out="over">—</b></div>
+    <div><small>Нужный доход семьи</small><b data-out="income">—</b><small>чтобы платёж был не больше 40% дохода</small></div>
+  </div>
+  <p class="few">Цена {{ mortgage.price_kgs|num }} сом по курсу Нацбанка {{ mortgage.usd_kgs|num:2 }} сом за доллар{% if mortgage.usd_day %} на {{ mortgage.usd_day }}{% endif %}. Это расчёт, а не предложение банка.</p>
+</section>
+{% endif %}
 
 <div class="columns">
   <section class="block">
     <h2>Характеристики из объявления</h2>
     <dl class="spec">{% for label, value in spec %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
   </section>
-  <section class="block">
+  <section class="block" id="where">
     <h2>Где находится</h2>
     <p>
       {% if p.geo_suspect %}<span class="tag tag-suspect">сомнительная точка</span>{% elif p.geo_precision == "exact" %}<span class="tag tag-exact">{{ p.get_geo_precision_display }}</span>{% elif p.geo_precision == "street" %}<span class="tag tag-street">{{ p.get_geo_precision_display }}</span>{% else %}<span class="tag tag-mute">{{ p.get_geo_precision_display }}</span>{% endif %}
@@ -77,7 +120,7 @@
 {% endif %}
 
 {% if similar %}
-<section class="block">
+<section class="block" id="similar">
   <h2>Похожие рядом</h2>
   <p>Та же сделка и тип, рядом, площадь отличается не больше чем на 20%.</p>
   <div class="cards">{% for p in similar %}{% include "realty/_card.html" %}{% endfor %}</div>
@@ -100,6 +143,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
+{% load static %}<script src="{% static 'js/listing.js' %}?v={{ asset_v }}" defer></script>
 {% if point %}{{ point|json_script:"card-point" }}{% endif %}
 {% if user.is_staff %}
 {% include "includes/map.html" with map_id="card-map" points="card-point" fit=1 pick=1 pick_lat="pick-lat" pick_lng="pick-lng" %}

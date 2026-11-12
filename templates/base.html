@@ -23,6 +23,7 @@
     </nav>
     <div class="top-meta">
       <button class="theme-toggle" type="button" id="theme-toggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
+      {% if compare_ids %}<a class="compare-link{% if request.resolver_match.url_name == 'listing_compare' %} on{% endif %}" href="{% url 'listing_compare' %}" title="Объявления, выбранные для сравнения">⇄ Сравнение <b>{{ compare_ids|length }}</b></a>{% endif %}
       {% if is_pro %}
       <details class="menu{% if in_pro %} on{% endif %}"><summary>Pro</summary>
         <div class="menu-list">{% for name, label in pro_menu %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>

@@ -95,3 +95,14 @@ def absround(value):
         return round(abs(float(value)))
     except (TypeError, ValueError):
         return ""
+
+
+@register.filter
+def kgs(value):
+    """Доллары в сомы по последнему курсу Нацбанка: 67500|kgs → «5 903 000 сом» (до тысяч: это пересчёт, не цена)."""
+    if value in (None, ""):
+        return "—"
+    from realty.market import usd_rate
+    total = float(value) * usd_rate()[0]
+    step = 1000 if total >= 100_000 else 10
+    return _num(round(total / step) * step) + " сом"

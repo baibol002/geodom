@@ -2,6 +2,7 @@
 import csv
 import io
 import re
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -17,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from config import access, charts
 
-from . import geo, maps, selectors
+from . import geo, maps, market, selectors
 from .models import Favorite, Property, SavedSearch
 
 PER_PAGE = 50
@@ -266,6 +267,15 @@ def _history(p):
             "rows": [(d.strftime("%d.%m.%Y"), charts.num(v)) for d, v in rows]}
 
 
+def _headline(p):
+    """Заголовок объявления: «2-комн. квартира, 56 м², 5/18 этаж», как ищут люди."""
+    kind = {"apartment": "квартира", "house": "дом", "commercial": "коммерческое помещение"}.get(p.property_type, "объект")
+    parts = [f"{p.rooms}-комн. {kind}" if p.rooms else kind.capitalize(), f"{charts.num(p.area, 1)} м²"]
+    if p.floor is not None:
+        parts.append(f"{p.floor}/{p.floors_total} этаж" if p.floors_total else f"{p.floor} этаж")
+    return ", ".join(parts)
+
+
 def listing(request, pk):
     p = get_object_or_404(Property.objects.select_related("duplicate_of"), pk=pk)
     on_map = p.geo_precision in maps.MAPPABLE and p.lat is not None and p.lng is not None
@@ -282,6 +292,11 @@ def listing(request, pk):
         if request.user.is_authenticated else set(),
         "on_map": on_map, "point": point, "geo_source": GEO_SOURCES.get(p.geo_source, ""),
         "is_favorite": is_favorite, "description": selectors.seller_text(p.description),
+        "position": market.market_position(p), "mortgage": market.mortgage(p.price_usd) if p.deal_type == "sale" else None,
+        "in_compare": p.pk in market.compare_ids(request.session), "headline": _headline(p),
+        "deal_listings": f"{reverse('listings')}?deal={p.deal_type}", "district_listings":
+        f"{reverse('listings')}?{urlencode({'deal': p.deal_type, 'district': p.district})}" if p.district else "",
+        "district_prices": f"{reverse('prices')}?deal={p.deal_type}" + (f"&rooms={min(p.rooms, 4)}" if p.rooms and p.property_type == "apartment" else ""),
         "title_text": selectors.seller_text(p.title), "unit": maps.ppm2_unit(p.deal_type),
         "original": p.url if p.url.startswith(("http://", "https://")) else "",
         "pick_lat": f"{p.lat:.6f}" if p.lat is not None else "", "pick_lng": f"{p.lng:.6f}" if p.lng is not None else "",
@@ -356,3 +371,27 @@ def search_save(request):
 def search_delete(request, pk):
     get_object_or_404(SavedSearch, pk=pk, user=request.user).delete()
     return redirect("favorites")
+
+
+@require_POST
+def compare_toggle(request, pk):
+    """Добавить объявление в сравнение или убрать. Войти не нужно: список живёт в сессии."""
+    get_object_or_404(Property, pk=pk)
+    added, error = market.compare_toggle(request.session, pk)
+    if error:
+        messages.warning(request, error)
+    back = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
+        back = reverse("listing", args=[pk])
+    return redirect(back)
+
+
+def listing_compare(request):
+    ids = market.compare_ids(request.session)
+    found = {p.pk: p for p in Property.objects.filter(pk__in=ids).prefetch_related("photos")}
+    props = [found[i] for i in ids if i in found]
+    if len(props) != len(ids):  # объявление удалили — убираем из списка
+        request.session[market.COMPARE_KEY] = [p.pk for p in props]
+    return render(request, "realty/compare.html", {
+        "props": props, "rows": market.compare_table(props) if props else [], "max": market.COMPARE_MAX,
+        "mixed": len({p.deal_type for p in props}) > 1, "here": request.get_full_path()})

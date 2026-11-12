@@ -53,7 +53,10 @@ def site(request):
     current_section = aliases.get(section, section)
     user = getattr(request, "user", None)
     pro = bool(user and is_pro(user))
+    session = getattr(request, "session", None)
+    compare_ids = [int(v) for v in (session.get("compare", []) if session is not None else []) if str(v).isdigit()]
     return {"asset_v": _asset_version(), "nav": NAV, "nav_current": current_section, "data_as_of": _data_as_of(), "demo_mode": _demo_mode(),
+            "compare_ids": compare_ids,
             "is_pro": pro, "pro_menu": [(n, label) for n, label, _ in PRO_SECTIONS],
             "admin_menu": [(n, label) for n, label, _ in ADMIN_SECTIONS] if user and user.is_staff else [],
             "in_pro": current_section in {n for n, _, _ in PRO_SECTIONS},
