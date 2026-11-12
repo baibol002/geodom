@@ -51,7 +51,21 @@ SCHEMAS = [
         "description": "Показать, как квартира с приложенного фото может выглядеть после ремонта. Картинка генерируется.",
         "parameters": {"type": "object", "properties": {
             "style": {"type": "string", "description": "стиль ремонта: например «современный светлый», «скандинавский»"}}}}},
+    {"type": "function", "function": {
+        "name": "renovation_cost",
+        "description": "Сколько стоит ремонт под ключ с материалами в Бишкеке для площади в м². Если площадь не названа, сначала спроси её.",
+        "parameters": {"type": "object", "properties": {
+            "area": {"type": "number", "description": "площадь помещения, м²"},
+            "level": {"type": "string", "enum": ["cosmetic", "euro", "premium"],
+                      "description": "cosmetic — косметический/эконом, euro — евроремонт/стандарт, premium — дорогая дизайнерская отделка"}},
+            "required": ["area"]}}},
 ]
+# Ремонт под ключ с материалами, сом за м². Источник: Economist.kg, «Ремонт квартиры в Кыргызстане: как рассчитать
+# смету и не переплатить», 10.09.2026 (данные местных сервисов и строительных компаний Бишкека). «Евроремонт» —
+# наше соответствие стандартной отделке из статьи.
+RENOVATION_KGS_M2 = {"cosmetic": (12000, 18000), "euro": (20000, 35000), "premium": (40000, 80000)}
+RENOVATION_LABELS = {"cosmetic": "косметический ремонт", "euro": "евроремонт", "premium": "дорогая дизайнерская отделка"}
+RENOVATION_SOURCE = "Economist.kg, 10.09.2026: цены ремонта под ключ с материалами в Бишкеке"
 SEARCH_LIMIT = 5
 
 
@@ -170,6 +184,26 @@ def generate_renovation(photo, style=""):
     return {"image": url, "note": "картинка сгенерирована"}, url
 
 
+def renovation_cost(area=None, level="euro"):
+    from django.utils import timezone
+
+    from realty.validator import usd_rate
+    level = level if level in RENOVATION_KGS_M2 else "euro"
+    try:
+        area = float(area)
+    except (TypeError, ValueError):
+        return {"error": "нужна площадь помещения в м²"}
+    if not 1 <= area <= 1000:
+        return {"error": "площадь должна быть от 1 до 1000 м²"}
+    low, high = RENOVATION_KGS_M2[level]
+    rate = usd_rate(timezone.localdate())
+    return {"level": RENOVATION_LABELS[level], "area": round(area, 1), "per_m2_kgs": [low, high],
+            "total_kgs": [round(area * low, -3), round(area * high, -3)],
+            "total_usd": [round(area * low / rate, -1), round(area * high / rate, -1)],
+            "note": "ориентир по рынку, точную сумму даст смета подрядчика; заложите резерв 10–15%",
+            "source": RENOVATION_SOURCE}
+
+
 def run(name, args, photo=None):
     """Выполнить инструмент. Вернуть (результат для модели, карточки, картинка)."""
     args = {k: v for k, v in (args or {}).items() if v not in (None, "")}
@@ -186,6 +220,8 @@ def run(name, args, photo=None):
         if name == "generate_renovation":
             result, url = generate_renovation(photo, args.get("style", ""))
             return result, [], url
+        if name == "renovation_cost":
+            return renovation_cost(**args), [], None
     except (TypeError, ValueError) as e:
         return {"error": f"Неверные параметры: {e}"}, [], None
     return {"error": f"Инструмента {name} нет"}, [], None

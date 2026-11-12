@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}GeoDom{% endblock %} — GeoDom</title>
-  <meta name="color-scheme" content="only light">
+  <meta name="color-scheme" content="dark light">
+  <script>/* тема до отрисовки: без вспышки белого. По умолчанию тёмная, выбор хранится в браузере */
+  (function () { var t = "dark"; try { t = localStorage.getItem("geodom-theme") || "dark"; } catch (e) {} document.documentElement.dataset.theme = t; })();</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 170 150'%3E%3Cpath fill='%2334b36b' d='M40 8 72 26v37L40 81 8 63V26z'/%3E%3Cpath fill='%23f5c518' d='M85 60 117 78v37l-32 18-32-18V78z'/%3E%3Cpath fill='%23e5484d' d='M130 8 162 26v37l-32 18-32-18V26z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'site.css' %}?v={{ asset_v }}">
   {% block head %}{% endblock %}
@@ -20,6 +22,7 @@
       {% for name, label in nav %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}
     </nav>
     <div class="top-meta">
+      <button class="theme-toggle" type="button" id="theme-toggle" title="Сменить тему" aria-label="Сменить тему">🌙</button>
       {% if is_pro %}
       <details class="menu{% if in_pro %} on{% endif %}"><summary>Pro</summary>
         <div class="menu-list">{% for name, label in pro_menu %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>
@@ -59,6 +62,17 @@
 </footer>
 {% endblock %}
 <script>
+// Переключатель темы: тёмная ↔ светлая, выбор запоминается
+(function () {
+  var btn = document.getElementById("theme-toggle"), root = document.documentElement;
+  var paint = function () { btn.textContent = root.dataset.theme === "dark" ? "☀" : "🌙"; };
+  paint();
+  btn.addEventListener("click", function () {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("geodom-theme", root.dataset.theme); } catch (e) {}
+    paint();
+  });
+})();
 // Выпадающее меню шапки закрывается щелчком мимо него и клавишей Esc
 document.addEventListener("click", e => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.menu[open]").forEach(d => d.open = false); });

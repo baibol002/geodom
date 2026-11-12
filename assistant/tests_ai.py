@@ -73,7 +73,7 @@ class ChatPageTests(TestCase):
             response = self.client.get(reverse("ai_chat"))
         self.assertContains(response, "Здравствуйте")
         self.assertContains(response, "chip-btn")
-        self.assertContains(response, "упрощённом режиме")
+        self.assertContains(response, "простой подборщик")
 
     def test_without_ollama_simple_assistant_answers(self):
         listing(1)

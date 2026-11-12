@@ -366,6 +366,64 @@ def build(n_search=1400, seed=7):
     for text in ["какой тут ремонт?", "сделай ремонт в скандинавском стиле", "оцени ремонт на фото"]:
         b.add([], text, [({"role": "assistant", "content": "Прикрепите фото комнаты кнопкой со скрепкой и отправьте вопрос ещё раз."}, [])], "photo_missing")
 
+    # 7г. Ремонт по фото: картинка, вопрос о площади, расчёт стоимости по рыночным ценам Бишкека
+    levels = {"euro": ["евроремонт", "сделай евроремонт", "хочу евроремонт", "как будет с евроремонтом", "покажи евроремонт"],
+              "cosmetic": ["косметический ремонт", "сделай недорогой ремонт", "освежи комнату", "бюджетный ремонт"],
+              "premium": ["дизайнерский ремонт", "сделай дорогой ремонт", "премиальный ремонт", "ремонт как в журнале"]}
+    level_style = {"euro": "современный светлый", "cosmetic": "", "premium": "классический"}
+    area_words = ["{a} м²", "{a} квадратов", "комната {a} метров", "около {a} кв", "{a} кв м", "примерно {a} квадратов", "{a}"]
+
+    def cost_text(r):
+        lo, hi = r["total_kgs"]
+        ulo, uhi = r["total_usd"]
+        return (f"{r['level'].capitalize()} {money(r['area'])} м² под ключ с материалами в Бишкеке обойдётся примерно в "
+                f"{money(lo / 1000)}–{money(hi / 1000)} тыс. сом (около ${money(ulo)}–{money(uhi)}). "
+                f"Это ориентир по рынку ({money(r['per_m2_kgs'][0])}–{money(r['per_m2_kgs'][1])} сом за м²): точную сумму даст смета подрядчика, "
+                "заложите резерв 10–15%.")
+
+    for _ in range(170):
+        level = rng.choice(list(levels))
+        ask = rng.choice(levels[level])
+        style = level_style[level]
+        gen_args = {"style": style} if style else {}
+        broken = rng.random() < 0.12
+        gen = ({"error": "Генерация ремонта выключена: нужна видеокарта и флаг GEODOM_HEAVY_AI=1."} if broken
+               else {"image": f"/media/renovations/{rng.getrandbits(40):010x}.png", "note": "картинка сгенерирована"})
+        area = rng.choice([9, 12, 14, 16, 18, 20, 22, 25, 30, 45, 60, 75])
+        if rng.random() < 0.35:  # площадь названа сразу: картинка и стоимость одним ответом
+            text = f"{ask}, комната {area} м²" + PHOTO
+            cost = run_tool("renovation_cost", {"area": area, "level": level})[0]
+            head = ("Нарисовать ремонт сейчас не получится: генерация выключена на сервере. " if broken else
+                    "Готово: так комната может выглядеть после ремонта (картинка сгенерирована нейросетью, это идея, а не проект). ")
+            b.add([], text, b.tool_turn([("generate_renovation", gen_args), ("renovation_cost", {"area": area, "level": level})],
+                                        [gen, cost], head + cost_text(cost)), "renovation_cost")
+            continue
+        text = ask + PHOTO
+        final = (("Нарисовать ремонт сейчас не получится: генерация выключена на сервере. " if broken else
+                  "Готово: так комната может выглядеть после ремонта. Картинка сгенерирована нейросетью и показывает идею, а не проект. ")
+                 + "Сколько квадратных метров эта комната? Посчитаю, во сколько обойдётся ремонт.")
+        b.add([], text, b.tool_turn([("generate_renovation", gen_args)], [gen], final), "generate_ask_area")
+        history = [{"role": "user", "content": text}, {"role": "assistant", "content": final}]
+        reply = rng.choice(area_words).format(a=area)
+        cost = run_tool("renovation_cost", {"area": area, "level": level})[0]
+        b.add(history, reply, b.tool_turn([("renovation_cost", {"area": area, "level": level})], [cost], cost_text(cost)), "renovation_cost")
+    for _ in range(90):  # стоимость без фото
+        level = rng.choice(list(levels))
+        area = rng.choice([30, 40, 45, 50, 55, 60, 70, 80, 100, 120])
+        word = {"euro": "евроремонт", "cosmetic": "косметический ремонт", "premium": "дизайнерский ремонт"}[level]
+        text = rng.choice([f"сколько стоит {word} квартиры {area} м²", f"{word} на {area} квадратов цена",
+                           f"во сколько обойдётся {word} {area} кв", f"бюджет на {word}, квартира {area} метров"])
+        cost = run_tool("renovation_cost", {"area": area, "level": level})[0]
+        b.add([], text, b.tool_turn([("renovation_cost", {"area": area, "level": level})], [cost], cost_text(cost)), "renovation_cost")
+    for text in ["сколько стоит ремонт", "сколько стоит евроремонт", "во сколько обойдётся ремонт", "почём ремонт под ключ",
+                 "дорого ли сделать ремонт", "сколько денег нужно на ремонт квартиры"]:
+        b.add([], text, [({"role": "assistant", "content": "Назовите площадь в м² и какой ремонт нужен: косметический, евроремонт или дизайнерский. "
+                                                           "Посчитаю по рыночным ценам Бишкека."}, [])], "renovation_ask")
+    for text in ["сгенерируй мне квартиру с евроремонтом", "нарисуй как будет выглядеть ремонт", "сделай евроремонт моей комнаты",
+                 "покажи мою кухню после ремонта", "можешь сгенерить вид квартиры с ремонтом", "визуализируй ремонт в спальне"]:
+        b.add([], text, [({"role": "assistant", "content": "Могу: прикрепите фото комнаты кнопкой со скрепкой и напишите, какой ремонт хотите. "
+                                                           "Я покажу, как она может выглядеть, и посчитаю стоимость, если скажете площадь."}, [])], "photo_missing")
+
     # 7а. На фото не жильё: сеть ремонта его не оценивает, честно говорим, что увидели
     scenes = ["снимок экрана компьютера или телефона", "документ или текст", "человек", "машина", "еда", "животное",
               "рисунок или мем", "природа", "улица или дорога", "логотип или картинка"]

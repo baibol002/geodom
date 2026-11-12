@@ -682,3 +682,74 @@ body > .page { flex: 1 0 auto; width: 100%; }
   .staff-link { padding: 4px 10px; }
 }
 @media (max-width: 1500px) { .nav a { padding: 10px 8px; font-size: 14.5px; } .top-in { gap: 16px; } }
+
+/* ================= тёмная тема (основная; переключатель в шапке) ================= */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e4efeb;
+  --ink-2: #a9bdb6;
+  --ink-3: #7f958e;
+  --line: #24363a;
+  --line-2: #33494d;
+  --paper: #152225;
+  --wash: #0d1719;
+  --brand-100: #16463e;
+  --brand-50: #12302c;
+  --brand-500: #2fb79c;
+  --brand-600: #3cc4a8;
+  --accent-50: #3a2219;
+  --sky-50: #142a3d;
+  --sky-600: #7fb0ff;
+  --sun-50: #33290f;
+  --violet-50: #241d3d;
+  --violet-600: #a99bff;
+  --good: #3ccf8a;
+  --bad: #ff6b62;
+  --warn: #f0c46a;
+  --warn-bg: #3a2f12;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .3);
+  --shadow-lift: 0 2px 6px rgba(0, 0, 0, .45), 0 16px 36px rgba(0, 0, 0, .45);
+}
+:root[data-theme="dark"] .top, :root[data-theme="dark"] .foot { background: #061a17; }
+:root[data-theme="dark"] .page-head { background-color: #0a3a33; }
+:root[data-theme="dark"] .pro-head, :root[data-theme="dark"] .band-pro { background-color: #0b2c40; }
+:root[data-theme="dark"] .page a:not(.btn):not(.htile):not(.tile):not(.band):not(.option):not(.lc-photo):hover { color: #ff9a6b; }
+:root[data-theme="dark"] .explain-d > summary::before { color: var(--ink); background: var(--brand-100); }
+:root[data-theme="dark"] .btn { background: var(--paper); color: var(--brand-600); }
+:root[data-theme="dark"] .btn-main { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .lc-addr a, :root[data-theme="dark"] .home-rank a, :root[data-theme="dark"] .price-rows a { color: var(--ink); }
+:root[data-theme="dark"] .nav a.on, :root[data-theme="dark"] .menu.on > summary, :root[data-theme="dark"] .page > .tabs:first-child a.on { background: #e4efeb; color: #061a17; }
+:root[data-theme="dark"] .notice-warn { color: var(--warn); }
+:root[data-theme="dark"] .notice-good, :root[data-theme="dark"] .messages li { color: var(--ink); }
+:root[data-theme="dark"] .messages li.error { background: #3d1a18; color: #ffb4ad; }
+:root[data-theme="dark"] .ai-on { color: var(--ink); }
+:root[data-theme="dark"] .ai-off { color: var(--warn); }
+:root[data-theme="dark"] .verdict-good { background: linear-gradient(90deg, #123326, var(--paper) 60%); }
+:root[data-theme="dark"] .verdict-bad { background: linear-gradient(90deg, #3a1a18, var(--paper) 60%); }
+:root[data-theme="dark"] .lc-fav button, :root[data-theme="dark"] .lc-fav-link span { background: rgba(21, 34, 37, .92); color: #9fb3ad; }
+:root[data-theme="dark"] .lc-empty { filter: saturate(.85) brightness(.9); }
+:root[data-theme="dark"] .price-pin span { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] .chip-btn { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] .say-user { background: #1c6f60; }
+:root[data-theme="dark"] .say-user b { color: #bfeee2; }
+:root[data-theme="dark"] .room-pills span { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] .menu-list { background: var(--paper); }
+:root[data-theme="dark"] .pr-bar i { filter: brightness(1.1); }
+:root[data-theme="dark"] .tag-street { color: #ffb08a; }
+:root[data-theme="dark"] .tag-exact { color: #9fe7d5; }
+/* графики matplotlib: тёмный текст и оси перекрашиваем в светлые */
+:root[data-theme="dark"] .chart svg text, :root[data-theme="dark"] .flow-text text { fill: var(--ink-2) !important; }
+:root[data-theme="dark"] .chart svg [style*="stroke: #e6e8ea"] { stroke: #2a3d41 !important; }
+:root[data-theme="dark"] .chart svg [style*="stroke: #c4c9ce"] { stroke: #4b6166 !important; }
+:root[data-theme="dark"] .chart svg [style*="fill: #14181c"] { fill: var(--ink) !important; }
+:root[data-theme="dark"] .chart svg [style*="stroke: #14181c"] { stroke: var(--ink-2) !important; }
+:root[data-theme="dark"] .chart svg [style*="fill: #f0efec"] { fill: #2a3d41 !important; }
+/* карта: подложка чуть приглушена, окна и кнопки — в цвет темы */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: brightness(.82) saturate(.9); }
+html[data-theme="dark"] .leaflet-container { background: #1b2a2d; }
+html[data-theme="dark"] .leaflet-popup-content-wrapper, html[data-theme="dark"] .leaflet-popup-tip, html[data-theme="dark"] .leaflet-tooltip { background: var(--paper); color: var(--ink); }
+html[data-theme="dark"] .leaflet-bar a { background: var(--paper); color: var(--ink); border-bottom-color: var(--line); }
+html[data-theme="dark"] .leaflet-container .leaflet-control-attribution { background: rgba(21, 34, 37, .8); color: var(--ink-3); }
+/* переключатель темы */
+.theme-toggle { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; cursor: pointer; font-size: 17px; line-height: 1; display: grid; place-items: center; }
+.theme-toggle:hover { background: rgba(255, 255, 255, .12); }
