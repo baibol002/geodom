@@ -518,6 +518,19 @@ input[type=file]::file-selector-button:hover { background: var(--brand-100); }
 /* панель карты: кнопки «Показать / Сбросить» всегда видны внизу панели */
 .map-side form .side-actions { position: sticky; bottom: -22px; background: var(--paper); padding: 10px 0 12px; margin: 4px 0 0; z-index: 2; box-shadow: 0 -10px 12px -10px rgba(7, 51, 46, .18); }
 
+/* --- плашка-вывод: дорого или нет --- */
+.verdict { display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; padding: 20px 24px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border-left: 8px solid var(--line-2); }
+.verdict p { margin: 0; }
+.verdict-price { font: 700 32px/1.1 var(--head); letter-spacing: -.02em; }
+.verdict-price small { font: 400 15px var(--font); color: var(--ink-3); }
+.verdict > div { flex: 1 1 320px; color: var(--ink-2); }
+.verdict-main { font: 600 20px/1.3 var(--head); color: var(--ink); margin-bottom: 4px !important; }
+.verdict-good { border-left-color: var(--good); background: linear-gradient(90deg, #e3f6ec, var(--paper) 60%); }
+.verdict-good .verdict-main { color: var(--good); }
+.verdict-bad { border-left-color: var(--bad); background: linear-gradient(90deg, #fde8e6, var(--paper) 60%); }
+.verdict-bad .verdict-main { color: var(--bad); }
+.verdict-fair { border-left-color: #e0a800; }
+
 /* --- главная --- */
 .home-head { padding-top: 46px; padding-bottom: 44px; }
 .home-head h1 { font-size: 38px; max-width: 20em; }

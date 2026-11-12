@@ -228,9 +228,10 @@ def _estimate(p):
     """Оценка модели на карточке; отметка рынка читается из est_diff_pct, модель здесь не вызывается."""
     if p.est_ppm2 is None:
         return None
-    out = {"ppm2": p.est_ppm2, "low": p.est_low, "high": p.est_high, "total": p.est_ppm2 * p.area,
-           "total_low": p.est_low * p.area if p.est_low is not None else None,
-           "total_high": p.est_high * p.area if p.est_high is not None else None, "version": p.est_version,
+    step = 10 if p.deal_type == "rent" else 100  # оценка — не точная цифра: $73 300, а не $73 306
+    total = lambda ppm2: round(ppm2 * p.area / step) * step if ppm2 is not None else None
+    out = {"ppm2": p.est_ppm2, "low": p.est_low, "high": p.est_high, "total": total(p.est_ppm2),
+           "total_low": total(p.est_low), "total_high": total(p.est_high), "version": p.est_version,
            "mark": None, "tone": ""}
     if p.est_diff_pct is not None:
         size = round(abs(p.est_diff_pct))
@@ -276,6 +277,9 @@ def listing(request, pk):
     is_favorite = request.user.is_authenticated and Favorite.objects.filter(user=request.user, property=p).exists()
     return render(request, "realty/listing.html", {
         "p": p, "spec": _spec(p), "estimate": _estimate(p), "history": _history(p), "similar": similar,
+        "bargain_pct": maps.BARGAIN_PCT, "here": request.get_full_path(),
+        "favorite_ids": set(Favorite.objects.filter(user=request.user).values_list("property_id", flat=True))
+        if request.user.is_authenticated else set(),
         "on_map": on_map, "point": point, "geo_source": GEO_SOURCES.get(p.geo_source, ""),
         "is_favorite": is_favorite, "description": selectors.seller_text(p.description),
         "title_text": selectors.seller_text(p.title), "unit": maps.ppm2_unit(p.deal_type),

@@ -1765,14 +1765,14 @@ class CardTests(SiteCase):
     def test_estimate_mark_and_caption(self):
         response = self.card(flat("a", est_ppm2=880, est_low=800, est_high=960, est_diff_pct=13.6, est_version="v1"))
         self.assertContains(response, "дороже рынка на 14%")
-        self.assertContains(response, "оценка модели, не гарантия цены")
+        self.assertContains(response, "Это оценка, а не гарантия цены")
         self.assertContains(response, "$" + num(52800))
         self.assertContains(self.card(flat("b", est_ppm2=1200, est_diff_pct=-9.4)), "дешевле рынка на 9%")
         self.assertContains(self.card(flat("c", est_ppm2=1000, est_diff_pct=0.2)), "на уровне рынка")
         self.assertEqual(self.card(flat("d", est_ppm2=990, est_diff_pct=3)).context["estimate"]["tone"], "")
 
     def test_missing_estimate_is_said_in_words(self):
-        self.assertContains(self.card(flat("a")), "Оценки модели для этого объявления нет")
+        self.assertContains(self.card(flat("a")), "Оценки GeoDom для этого объявления нет")
 
     def test_district_marked_approximate(self):
         self.assertContains(self.card(flat("a", district_approx=True)), "определён приближённо")
@@ -1783,7 +1783,10 @@ class CardTests(SiteCase):
         response = self.card(flat("dup", duplicate_of=original))
         self.assertContains(response, "Это дубликат")
         self.assertContains(response, reverse("listing", args=[original.pk]))
-        self.assertContains(self.card(original), "Дубликаты этого объявления")
+        self.assertNotContains(self.card(original), "Дубликаты этого объявления")  # служебное — только администратору
+        staff_client = Client()
+        staff_client.force_login(User.objects.create_user("boss", password="x", is_staff=True))
+        self.assertContains(self.card(original, staff_client), "Дубликаты этого объявления")
 
     def test_phones_are_masked_and_text_is_escaped(self):
         text = "Звоните +996 (555) 12-34-56 или 0312 62-12-34, дом 62-12-34. Цена 85 000 <script>alert(1)</script> \U0001F525"
@@ -1807,14 +1810,13 @@ class CardTests(SiteCase):
         for i in range(8):
             flat(f"s{i}", area=60)
         self.assertEqual(len(selectors.similar_to(base)), 6)
-        self.assertContains(self.card(base), "Похожие объекты рядом")
+        self.assertContains(self.card(base), "Похожие рядом")
 
     def test_price_chart_needs_two_snapshots(self):
         prop = flat("a")
         snapshot(prop, date(2026, 1, 1), 60000)
         response = self.card(prop)
-        self.assertNotContains(response, '<figure class="chart"')
-        self.assertContains(response, "Истории цены пока нет")
+        self.assertNotContains(response, '<figure class="chart"')  # пустой блок истории не показываем
         snapshot(prop, date(2026, 8, 1), 57000)
         response = self.card(prop)
         self.assertContains(response, '<figure class="chart"')

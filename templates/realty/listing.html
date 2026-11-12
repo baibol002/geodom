@@ -11,16 +11,20 @@
 {% if p.geo_suspect %}<p class="notice notice-warn">Координаты под подозрением: в этой точке слишком много объявлений с разными адресами. На карте оно серое и в расчёты не входит.</p>{% endif %}
 {% if p.is_outlier %}<p class="notice notice-warn">Цена за м² сильно отличается от соседних объявлений: она помечена как выброс и в расчёты не входит.</p>{% endif %}
 
-<div class="figures">
-  <div class="figure"><span class="k">Цена предложения</span><span class="v">{{ p.price_usd|usd }}</span></div>
-  <div class="figure"><span class="k">Цена за м²</span><span class="v">{{ p.price_per_m2|num }}</span><span class="n">{{ unit }}</span></div>
-  {% if estimate %}
-  <div class="figure"><span class="k">Оценка модели за м²</span><span class="v">{{ estimate.ppm2|num }}</span>{% if estimate.low is not None %}<span class="n">{{ unit }}, интервал {{ estimate.low|num }}–{{ estimate.high|num }}</span>{% endif %}</div>
-  {% if estimate.mark %}<div class="figure"><span class="k">Цена против оценки</span><span class="v {{ estimate.tone }}">{{ p.est_diff_pct|spct }}</span><span class="n">{{ estimate.mark }}</span></div>{% endif %}
-  {% else %}
-  <div class="figure"><span class="k">Оценка модели</span><span class="v few">нет данных</span></div>
-  {% endif %}
+{% if estimate %}
+<div class="verdict verdict-{% if estimate.tone == 'good' %}good{% elif estimate.tone == 'bad' %}bad{% else %}fair{% endif %}">
+  <p class="verdict-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> в месяц</small>{% endif %}</p>
+  <div>
+    <p class="verdict-main">{% if estimate.mark %}Цена {{ estimate.mark }}{% else %}Цена близка к оценке{% endif %}</p>
+    <p>По оценке GeoDom такой объект стоит около {{ estimate.total|usd }}{% if estimate.total_low is not None %}, обычно от {{ estimate.total_low|usd }} до {{ estimate.total_high|usd }}{% endif %}. Это оценка, а не гарантия цены.</p>
+  </div>
 </div>
+{% else %}
+<div class="verdict verdict-fair">
+  <p class="verdict-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> в месяц</small>{% endif %}</p>
+  <div><p class="verdict-main">Оценки GeoDom для этого объявления нет</p><p>Оценка появляется у активных объявлений с точным адресом. {{ p.price_per_m2|num }} {{ unit }}.</p></div>
+</div>
+{% endif %}
 
 {% with photos=p.photos.all %}
 <div class="gallery{% if not photos %} gallery-empty{% endif %}">
@@ -62,48 +66,23 @@
   </section>
 </div>
 
-<section class="block">
-  <h2>{% if estimate %}Оценка модели: {% if estimate.mark %}{{ estimate.mark }}{% else %}отклонение не посчитано{% endif %}{% else %}Оценки модели для этого объявления нет{% endif %}</h2>
-  {% if estimate %}
-  <p>Модель оценивает этот объект в {{ estimate.total|usd }}{% if estimate.total_low is not None %} (интервал {{ estimate.total_low|usd }}–{{ estimate.total_high|usd }}){% endif %}, то есть {{ estimate.ppm2|num }} {{ unit }}. Цена в объявлении: {{ p.price_usd|usd }}.</p>
-  <p><small>оценка модели, не гарантия цены{% if estimate.version %}; версия {{ estimate.version }}{% endif %}</small></p>
-  {% else %}
-  <p>Оценка появляется после обучения модели и только у активных объявлений с надёжным адресом. <small>Цена в объявлении — цена предложения, а не сделки.</small></p>
-  {% endif %}
-</section>
 
 {% if history %}
 <section class="block">
   {% include "includes/chart.html" with title=history.title svg=history.svg source="снимки объявления в хранилище" asof=history.asof columns=history.columns rows=history.rows %}
   {% include "includes/explain.html" with what="Цену этого объявления на каждую дату, когда оно попало в выгрузку." how="Каждый день сохраняется снимок объявления, старые значения не перезаписываются." why="Снижение цены часто говорит о том, что продавец готов торговаться; это цена предложения, а не сделки." %}
 </section>
-{% else %}
+{% endif %}
+
+{% if similar %}
 <section class="block">
-  <h2>Истории цены пока нет</h2>
-  <p>График появится, когда у объявления накопится больше одного снимка.</p>
+  <h2>Похожие рядом</h2>
+  <p>Та же сделка и тип, рядом, площадь отличается не больше чем на 20%.</p>
+  <div class="cards">{% for p in similar %}{% include "realty/_card.html" %}{% endfor %}</div>
 </section>
 {% endif %}
 
-<section class="block">
-  <h2>{% if similar %}Похожие объекты рядом{% else %}Похожих объектов рядом не нашлось{% endif %}</h2>
-  <p>Та же сделка и тип, та же или соседняя сота, площадь отличается не больше чем на 20%.</p>
-  {% if similar %}
-  <div class="table-wrap"><table class="data">
-    <thead><tr><th>Адрес</th><th>Район</th><th class="num">Комнаты</th><th class="num">Площадь, м²</th><th class="num">Цена, $</th><th class="num">Цена за м², {{ unit }}</th><th class="num">Отклонение от оценки</th></tr></thead>
-    <tbody>{% for s in similar %}<tr>
-      <td><span class="pchip" style="--c:{{ s.price_per_m2|price_color:s.deal_type }}" title="цена за м² среди объявлений: зелёный — дешевле, красный — дороже"></span><a href="{% url 'listing' s.pk %}">{{ s.address|default:"адрес не указан" }}</a></td>
-      <td>{{ s.district|default:"—" }}</td>
-      <td class="num">{{ s.rooms|default_if_none:"—" }}</td>
-      <td class="num">{{ s.area|num }}</td>
-      <td class="num">{{ s.price_usd|usd }}</td>
-      <td class="num">{{ s.price_per_m2|num }}</td>
-      <td class="num">{{ s.est_diff_pct|spct }}</td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-  {% endif %}
-</section>
-
-{% if duplicates %}
+{% if duplicates and user.is_staff %}
 <section class="block">
   <h2>Дубликаты этого объявления</h2>
   <p>{% for d in duplicates %}<a href="{% url 'listing' d.pk %}">{{ d.address|default:d.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
