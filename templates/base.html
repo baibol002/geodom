@@ -18,12 +18,26 @@
       {% for name, label in nav %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}
     </nav>
     <div class="top-meta">
-      {% if data_as_of %}<span class="asof-top">данные на {{ data_as_of|date:"d.m.Y" }}</span>{% endif %}
+      {% if is_pro %}
+      <details class="menu{% if in_pro %} on{% endif %}"><summary>Pro</summary>
+        <div class="menu-list">{% for name, label in pro_menu %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>
+      </details>
+      {% else %}
+      <a class="pro-link{% if nav_current == 'pro' %} on{% endif %}" href="{% url 'pro' %}">Pro для бизнеса</a>
+      {% endif %}
+      {% if admin_menu %}
+      <details class="menu{% if in_admin %} on{% endif %}"><summary>Админ</summary>
+        <div class="menu-list">{% for name, label in admin_menu %}<a href="{% url name %}"{% if nav_current == name %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>
+      </details>
+      {% endif %}
       {% if user.is_authenticated %}
-        <a href="{% url 'my_listings' %}">Мои объявления</a>
-        <a href="{% url 'favorites' %}">Избранное</a>
-        {% if user.is_staff %}<a class="staff-link" href="{% url 'staff' %}">Управление</a>{% endif %}
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Выйти</button></form>
+        <details class="menu"><summary>{{ user.username }}</summary>
+          <div class="menu-list">
+            <a href="{% url 'favorites' %}">Избранное</a>
+            <a href="{% url 'my_listings' %}">Мои объявления</a>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Выйти</button></form>
+          </div>
+        </details>
       {% else %}
         <a href="{% url 'signup' %}">Регистрация</a>
         <a class="login-btn" href="{% url 'login' %}?next={{ request.path }}">Войти</a>
@@ -42,6 +56,11 @@
   <p>Источники: house.kg, lalafo.kg, Нацбанк КР. Картографическая основа © участники OpenStreetMap.</p>
 </footer>
 {% endblock %}
+<script>
+// Выпадающее меню шапки закрывается щелчком мимо него и клавишей Esc
+document.addEventListener("click", e => document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.menu[open]").forEach(d => d.open = false); });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

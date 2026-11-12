@@ -1,16 +1,15 @@
 from django.core.cache import cache
 from django.db.utils import OperationalError, ProgrammingError
 
+from .access import ADMIN_SECTIONS, PRO_SECTIONS, is_pro
+
+# Посетителю — только то, что нужно, чтобы купить или снять жильё. Остальное в меню Pro и администратора.
 NAV = [
     ("map", "Карта"),
     ("listings", "Объявления"),
-    ("market", "Рынок"),
-    ("forecast", "Прогноз"),
-    ("build", "Стройка"),
-    ("ai", "ИИ-помощник"),
-    ("reports", "Отчёты"),
-    ("quality", "Качество"),
-    ("models", "Модели"),
+    ("prices", "Цены по районам"),
+    ("estimate", "Оценить квартиру"),
+    ("ai_chat", "Помощник"),
 ]
 
 
@@ -38,6 +37,14 @@ def site(request):
     match = getattr(request, "resolver_match", None)
     current = match.url_name if match else ""
     section = (current or "").split("_")[0]
-    aliases = {"listing": "listings", "report": "reports", "queue": "quality", "estimate": "ai", "chat": "ai", "my": "listings"}
-    return {"nav": NAV, "nav_current": aliases.get(section, section), "data_as_of": _data_as_of(),
-            "demo_mode": _demo_mode()}
+    aliases = {"listing": "listings", "report": "reports", "queue": "quality", "ai": "estimate", "chat": "ai_chat", "my": "listings"}
+    if current in ("ai_chat", "ai_camera"):
+        section = "ai_chat"
+    current_section = aliases.get(section, section)
+    user = getattr(request, "user", None)
+    pro = bool(user and is_pro(user))
+    return {"nav": NAV, "nav_current": current_section, "data_as_of": _data_as_of(), "demo_mode": _demo_mode(),
+            "is_pro": pro, "pro_menu": [(n, label) for n, label, _ in PRO_SECTIONS],
+            "admin_menu": [(n, label) for n, label, _ in ADMIN_SECTIONS] if user and user.is_staff else [],
+            "in_pro": current_section in {n for n, _, _ in PRO_SECTIONS},
+            "in_admin": current_section in {n for n, _, _ in ADMIN_SECTIONS}}

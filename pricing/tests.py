@@ -14,6 +14,7 @@ from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from config.testing import StaffClient
 from realty import geo
 from realty.models import Property
 from warehouse.models import FactForecast, FactMonthlyPrice, PipelineRun
@@ -439,6 +440,8 @@ class ForecastRulesTest(Quick):
 
 
 class PagesTest(Quick):
+    client_class = StaffClient  # прогноз и стройка — раздел Pro, модели — администратора
+
     @classmethod
     def setUpTestData(cls):
         cls.staff = User.objects.create_user("boss", password="x", is_staff=True)
@@ -472,20 +475,22 @@ class PagesTest(Quick):
     def test_models_page_shows_comparison_and_button_only_to_admin(self):
         fill(170)
         valuation.train_deal("sale", DAY)
+        self.client.logout()
+        self.assertIn("/accounts/login/", self.client.get("/models/")["Location"])  # раздел администратора
+        self.client.force_login(self.plain)
+        self.assertIn("/accounts/login/", self.client.get("/models/")["Location"])
+        self.client.force_login(self.staff)
         page = self.client.get("/models/")
         self.assertContains(page, "Базовая против алгоритмов")
         self.assertContains(page, "Деление по времени и случайное")
-        self.assertNotContains(page, "Переобучить")
-        self.client.force_login(self.plain)
-        self.assertNotContains(self.client.get("/models/"), "Переобучить")
-        self.client.force_login(self.staff)
-        self.assertContains(self.client.get("/models/"), "Переобучить")
+        self.assertContains(page, "Переобучить")
 
     def test_retrain_post_only_for_admin_and_runs_in_background(self):
         with mock.patch.object(registry, "start_training") as start:
-            self.assertEqual(self.client.post("/models/").status_code, 403)
+            self.client.logout()
+            self.assertIn("/accounts/login/", self.client.post("/models/")["Location"])
             self.client.force_login(self.plain)
-            self.assertEqual(self.client.post("/models/").status_code, 403)
+            self.assertIn("/accounts/login/", self.client.post("/models/")["Location"])
             start.assert_not_called()
             self.client.force_login(self.staff)
             self.assertEqual(self.client.post("/models/").status_code, 302)
@@ -606,6 +611,8 @@ class ApiTest(Quick):
 
 
 class BuildCostTest(TestCase):
+    client_class = StaffClient
+
     """Стоимость строительства: объёмы по размеру дома, цены с источником, пустая цена не выдумывается."""
 
     def test_quantities_grow_with_area_and_differ_by_wall(self):

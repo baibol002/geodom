@@ -15,7 +15,7 @@ from django.utils.html import escape
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from config import charts
+from config import access, charts
 
 from . import geo, maps, selectors
 from .models import Favorite, Property, SavedSearch
@@ -23,6 +23,7 @@ from .models import Favorite, Property, SavedSearch
 PER_PAGE = 50
 CSV_LIMIT = 5000
 SORTS = {"price": "price_usd", "ppm2": "price_per_m2", "date": "published_at", "value": "est_diff_pct"}
+LIST_SORTS = [("-date", "Новые"), ("price", "Дешевле"), ("-price", "Дороже"), ("value", "Выгоднее оценки"), ("ppm2", "Дешевле за м²")]
 FIRST_DIRECTION = {"price": "price", "ppm2": "ppm2", "date": "-date", "value": "value"}  # первый щелчок по заголовку
 GEO_SOURCES = {"card": "координаты из карточки объявления", "nominatim": "точка найдена геокодером по адресу",
                "manual": "точку перенёс сотрудник вручную"}
@@ -32,6 +33,61 @@ _VIEW = re.compile(r"-?\d{1,3}\.\d{1,8},-?\d{1,3}\.\d{1,8},\d{1,2}")
 
 def _common(filters):
     return {"f": filters, "choices": maps.choices(), "query": maps.to_query(filters)}
+
+
+PRICE_ROOMS = [("", "Любые"), ("1", "1 комната"), ("2", "2 комнаты"), ("3", "3 комнаты"), ("4+", "4 и больше")]
+PRICE_MIN_LISTINGS = 5
+
+
+def _median(values):
+    values = sorted(values)
+    n = len(values)
+    return (values[n // 2] + values[(n - 1) // 2]) / 2 if n else None
+
+
+def prices(request):
+    """Цены по районам простым языком: сколько стоит типичная квартира в каждом районе и где дешевле."""
+    deal = "rent" if request.GET.get("deal") == "rent" else "sale"
+    kind = "house" if request.GET.get("kind") == "house" else "apartment"
+    rooms = request.GET.get("rooms", "")
+    rooms = rooms if rooms in {v for v, _ in PRICE_ROOMS} else ""
+    filters = {"deal": deal, "ptype": kind, "clean": "1"}
+    if rooms and kind == "apartment":
+        filters["rooms"] = rooms
+    by_district = {}
+    for district, price, ppm2 in selectors.base_qs(filters).exclude(district="").values_list("district", "price_usd", "price_per_m2"):
+        by_district.setdefault(district, []).append((price, ppm2))
+    rows = [{"name": name, "count": len(items), "price": _median(p for p, _ in items), "ppm2": _median(m for _, m in items if m)}
+            for name, items in by_district.items() if len(items) >= PRICE_MIN_LISTINGS]
+    rows.sort(key=lambda r: r["price"])
+    top = max((r["price"] for r in rows), default=1)
+    base = {"deal": deal, "ptype": kind}
+    for i, r in enumerate(rows):
+        r["width"] = round(100 * r["price"] / top)
+        r["tone"] = round(120 * (1 - i / max(len(rows) - 1, 1)))  # от зелёного (дешевле) к красному
+        r["url"] = reverse("listings") + "?" + maps.to_query({**base, "district": r["name"], **({"rooms": [rooms]} if filters.get("rooms") else {})})
+    every = [p for items in by_district.values() for p, _ in items]
+    city = tools_city = None
+    try:
+        from assistant import tools
+        tools_city = tools.market_stats(deal=deal, property_type=kind, rooms=int(rooms[0]) if rooms else None)
+    except Exception:  # noqa: BLE001 — прогноз здесь вспомогательный, без него страница работает
+        tools_city = None
+    if tools_city and tools_city.get("forecast"):
+        now = tools_city.get("median_per_m2")
+        later = next((f for f in tools_city["forecast"] if f["months"] == 6), tools_city["forecast"][-1])
+        if now:
+            city = {"months": later["months"], "change": round(100 * (later["per_m2"] / now - 1))}
+    def link(**change):
+        params = {"deal": deal, "kind": kind, "rooms": rooms, **change}
+        return "?" + "&".join(f"{k}={v}" for k, v in params.items() if v and not (k == "kind" and v == "apartment"))
+    return render(request, "realty/prices.html", {
+        "rows": rows, "deal": deal, "kind": kind, "rooms": rooms, "median": _median(every), "count": len(every),
+        "cheap": rows[:3], "dear": rows[-3:][::-1], "trend": city,
+        "deal_links": [(link(deal="sale"), "Купить", deal == "sale"), (link(deal="rent"), "Снять", deal == "rent")],
+        "kind_links": [(link(kind="apartment"), "Квартиры", kind == "apartment"), (link(kind="house", rooms=""), "Дома", kind == "house")],
+        "room_links": [(link(rooms=v), label, rooms == v) for v, label in PRICE_ROOMS] if kind == "apartment" else [],
+        "room_label": dict(PRICE_ROOMS).get(rooms, "").lower() if rooms else ""})
 
 
 def map_page(request):
@@ -110,17 +166,20 @@ def listings(request):
     if sort.lstrip("-") not in SORTS:
         sort = "-date"
     qs = _ordered(qs, sort)
-    if request.GET.get("format") == "csv":
+    if request.GET.get("format") == "csv" and access.is_pro(request.user):
         return _csv_response(qs)
     base = maps.to_query(filters, hex=hex_id)
-    page = Paginator(qs, PER_PAGE).get_page(request.GET.get("page"))
+    page = Paginator(qs.prefetch_related("photos"), PER_PAGE).get_page(request.GET.get("page"))
     total = page.paginator.count
+    favorite_ids = set()
+    if request.user.is_authenticated:
+        favorite_ids = set(Favorite.objects.filter(user=request.user, property__in=page.object_list).values_list("property_id", flat=True))
     return render(request, "realty/listings.html", {
-        **_common(filters), "page": page, "total": total, "total_word": maps.listings_word(total),
-        "headers": _headers(base, sort, maps.ppm2_unit(filters["deal"])), "sort": sort, "hex_id": hex_id,
-        "paged": f"{base}&sort={sort}", "csv_url": f"?{base}&sort={sort}&format=csv", "csv_limit": CSV_LIMIT,
-        "districts": maps.districts(), "without_hex": maps.to_query(filters),
-        "has_estimates": qs.filter(est_diff_pct__isnull=False).exists(), "here": request.get_full_path()})
+        **_common(filters), "page": page, "total": total, "total_word": maps.listings_word(total), "sort": sort, "hex_id": hex_id,
+        "sorts": [{"value": v, "label": label, "on": v == sort} for v, label in LIST_SORTS],
+        "base_query": base, "paged": f"{base}&sort={sort}", "csv_url": f"?{base}&sort={sort}&format=csv",
+        "districts": maps.districts(), "without_hex": maps.to_query(filters), "favorite_ids": favorite_ids,
+        "here": request.get_full_path()})
 
 
 def _spec(p):
@@ -246,6 +305,9 @@ def favorite_toggle(request, pk):
     favorite, created = Favorite.objects.get_or_create(user=request.user, property=p)
     if not created:
         favorite.delete()
+    back = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(back)
     return redirect("listing", pk=pk)
 
 

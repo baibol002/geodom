@@ -3,15 +3,16 @@
 {% block content %}
 <div class="page-head">
   <h1>Регистрация</h1>
-  <p class="lede">После регистрации можно выставлять свои объявления о продаже и аренде, править и снимать их.</p>
+  <p class="lede">После регистрации можно сохранять объявления в избранное, следить за поиском и выставлять свои объявления.</p>
 </div>
+{% if why == "favorite" %}<p class="notice notice-good">Сохранять объявления в избранное можно после регистрации: это займёт минуту. После неё вернём вас к списку.</p>{% endif %}
 <section class="block auth-box">
-  <form method="post">{% csrf_token %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
     {% for field in form %}
     <label class="field">{{ field.label }}{{ field }}{% if field.errors %}<span class="bad">{{ field.errors.0 }}</span>{% endif %}</label>
     {% endfor %}
     <p><button class="btn btn-main">Зарегистрироваться</button></p>
   </form>
-  <p class="note">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+  <p class="note">Уже есть аккаунт? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Войти</a></p>
 </section>
 {% endblock %}

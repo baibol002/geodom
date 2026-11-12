@@ -13,20 +13,22 @@
     </div>
     <form method="get" action="{% url 'map' %}">
       {% include "realty/filter_fields.html" %}
-      <div class="field"><span>Показывать</span>
-        <div class="checks">{% for v, l in modes %}<label><input type="radio" name="mode" value="{{ v }}"{% if v == data.mode %} checked{% endif %}> {{ l }}</label>{% endfor %}</div>
+      <div class="field"><span>Показывать на карте</span>
+        <div class="room-pills mode-pills">{% for v, l in modes %}<label><input type="radio" name="mode" value="{{ v }}"{% if v == data.mode %} checked{% endif %} onchange="this.form.submit()"><span>{{ l }}</span></label>{% endfor %}</div>
       </div>
-      <label class="field">Размер сот
-        <select name="res">{% for v, l in resolutions %}<option value="{{ v }}"{% if v == data.res %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-      </label>
-      {% if data.has_estimates %}
-      <label class="field">Цвет точек
-        <select name="color">
-          <option value="precision"{% if data.color == "precision" %} selected{% endif %}>По точности адреса</option>
-          <option value="value"{% if data.color == "value" %} selected{% endif %}>По выгодности: цена против оценки</option>
-        </select>
-      </label>
-      {% endif %}
+      <details class="more-filters side-more">
+        <summary>Ещё настройки</summary>
+        <label class="field">Размер сот
+          <select name="res">{% for v, l in resolutions %}<option value="{{ v }}"{% if v == data.res %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        </label>
+        <label class="field">Цвет точек
+          <select name="color">
+            <option value="price"{% if data.color == "price" %} selected{% endif %}>По цене за м²</option>
+            {% if data.has_estimates %}<option value="value"{% if data.color == "value" %} selected{% endif %}>По выгодности: цена против оценки</option>{% endif %}
+            <option value="precision"{% if data.color == "precision" %} selected{% endif %}>По точности адреса</option>
+          </select>
+        </label>
+      </details>
       {% if f.district %}<input type="hidden" name="district" value="{{ f.district }}">{% endif %}
       <input type="hidden" name="view" id="map-view" value="{{ view_value }}">
       <p class="side-actions"><button class="btn btn-main">Показать</button> <a href="{% url 'map' %}">Сбросить</a></p>
@@ -50,7 +52,13 @@
       {% if data.few_cells %}<div class="legend-row"><span class="swatch" style="background:{{ data.few_color }};opacity:.45"></span>бледная: мало данных</div>{% endif %}
     </div>
     {% endif %}
-    {% if data.point_legend %}
+    {% if data.point_legend and data.color == "price" %}
+    <div class="legend">
+      <b>Точки</b>
+      <div class="legend-row"><span class="dot" style="background:linear-gradient(90deg,#1a9850,#fee08b,#d73027)"></span>цвет — цена за м², как у сот</div>
+      <small>приблизьте карту, чтобы увидеть цены на метках; щелчок — карточка объявления</small>
+    </div>
+    {% elif data.point_legend %}
     <div class="legend">
       <b>Точки: {% if data.color == "value" %}цена против оценки модели{% else %}точность адреса{% endif %}</b>
       {% for r in data.point_legend %}<div class="legend-row"><span class="dot" style="background:{{ r.color }}"></span>{{ r.label }}<span class="legend-n">{{ r.count|num }}</span></div>{% endfor %}

@@ -6,6 +6,9 @@ from . import staff_views, user_views, views
 
 urlpatterns = [
     path("accounts/signup/", user_views.signup, name="signup"),
+    path("pro/", user_views.pro, name="pro"),
+    path("prices/", for_guests(views.prices), name="prices"),
+    path("staff/pro/<int:pk>/", staff_views.pro_grant, name="staff_pro_grant"),
     path("my/", user_views.my_listings, name="my_listings"),
     path("my/add/", user_views.listing_add, name="listing_add"),
     path("my/<int:pk>/edit/", user_views.listing_edit, name="listing_edit"),

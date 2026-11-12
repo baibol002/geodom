@@ -8,7 +8,7 @@
   </label>
 </div>
 <div class="field"><span>Комнаты</span>
-  <div class="checks">{% for v in choices.rooms %}<label><input type="checkbox" name="rooms" value="{{ v }}"{% if v in f.rooms %} checked{% endif %}> {{ v }}</label>{% endfor %}</div>
+  <div class="room-pills">{% for v in choices.rooms %}<label><input type="checkbox" name="rooms" value="{{ v }}"{% if v in f.rooms %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div>
 </div>
 <div class="field"><span>Цена, $</span>
   <div class="field-row">

@@ -1,5 +1,4 @@
 <nav class="tabs">
-  <a href="{% url 'ai' %}"{% if tab == "analyst" %} class="on"{% endif %}>Аналитик цен</a>
-  <a href="{% url 'ai_chat' %}"{% if tab == "chat" %} class="on"{% endif %}>GeoDom AI</a>
-  <a href="{% url 'ai_camera' %}"{% if tab == "camera" %} class="on"{% endif %}>Камера</a>
+  <a href="{% url 'ai_chat' %}"{% if tab == "chat" %} class="on"{% endif %}>Чат</a>
+  <a href="{% url 'ai_camera' %}"{% if tab == "camera" %} class="on"{% endif %}>Ремонт через камеру</a>
 </nav>

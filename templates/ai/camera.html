@@ -13,7 +13,7 @@
     <div class="camera-label" id="cam-label">Камера выключена</div>
   </div>
   <p class="actions"><button class="btn btn-main" id="cam-start" data-url="{% url 'ai_photo' %}">Включить камеру</button><button class="btn" id="cam-stop" hidden>Остановить</button></p>
-  <p class="note">На телефоне камера работает только по защищённой ссылке https: откройте сайт через ngrok, как описано в README.</p>
+  <p class="note">На телефоне браузер даёт доступ к камере только на защищённом адресе (https).</p>
   <form id="cam-csrf">{% csrf_token %}</form>
 </section>
 {% endblock %}

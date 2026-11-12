@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Цены по районам{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Сколько стоит {% if kind == "house" %}дом{% else %}{% if room_label %}квартира ({{ room_label }}){% else %}квартира{% endif %}{% endif %} в Бишкеке</h1>
+  <p class="lede">Типичная цена по каждому району: половина объявлений дешевле, половина дороже. Нажмите на район, чтобы увидеть объявления.</p>
+</div>
+
+<div class="chooser">
+  <div class="seg">{% for url, label, on in deal_links %}<a href="{{ url }}"{% if on %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>
+  <div class="seg">{% for url, label, on in kind_links %}<a href="{{ url }}"{% if on %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>
+  {% if room_links %}<div class="seg">{% for url, label, on in room_links %}<a href="{{ url }}"{% if on %} class="on"{% endif %}>{{ label }}</a>{% endfor %}</div>{% endif %}
+</div>
+
+{% if rows %}
+<div class="figures">
+  <div class="figure"><span class="k">Типичная цена по городу</span><span class="v">{{ median|usd }}{% if deal == "rent" %}<small> / мес</small>{% endif %}</span><span class="n">по {{ count|num }} объявлениям</span></div>
+  <div class="figure"><span class="k">Дешевле всего</span><span class="v">{{ cheap.0.name }}</span><span class="n">около {{ cheap.0.price|usd }}{% if deal == "rent" %} в месяц{% endif %}</span></div>
+  <div class="figure"><span class="k">Дороже всего</span><span class="v">{{ dear.0.name }}</span><span class="n">около {{ dear.0.price|usd }}{% if deal == "rent" %} в месяц{% endif %}</span></div>
+  {% if trend %}<div class="figure"><span class="k">Куда идут цены</span><span class="v">{% if trend.change > 0 %}+{% endif %}{{ trend.change }}%</span><span class="n">прогноз модели на {{ trend.months }} мес., не гарантия</span></div>{% endif %}
+</div>
+
+<section class="block">
+  <h2>Районы от дешёвых к дорогим</h2>
+  <p>Длина полосы — типичная цена {% if deal == "rent" %}аренды в месяц{% else %}покупки{% endif %}. Показаны районы, где не меньше 5 объявлений.</p>
+  <ol class="price-rows">
+    {% for r in rows %}
+    <li><a href="{{ r.url }}">
+      <span class="pr-name">{{ r.name }}</span>
+      <span class="pr-bar"><i style="width:{{ r.width }}%;--h:{{ r.tone }}"></i></span>
+      <span class="pr-price">{{ r.price|usd }}{% if deal == "rent" %}<small>/мес</small>{% endif %}</span>
+      <span class="pr-meta">{{ r.ppm2|num }} $ за м² · {{ r.count }} объявл.</span>
+    </a></li>
+    {% endfor %}
+  </ol>
+</section>
+<p class="note">Это цены в объявлениях, а не цены сделок: при покупке обычно можно немного сторговаться. Чтобы узнать цену конкретной квартиры, <a href="{% url 'estimate' %}">оцените её</a> или спросите <a href="{% url 'ai_chat' %}">помощника</a>.</p>
+{% else %}
+<p class="notice">По этим условиям мало объявлений. Выберите другие комнаты или тип жилья.</p>
+{% endif %}
+{% endblock %}

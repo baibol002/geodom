@@ -223,6 +223,8 @@ def hex_layer(filters, res):
 def _point_groups(color):
     plain = Q(geo_suspect=False, is_outlier=False)
     doubtful = ("Сомнительные координаты или цена", SUSPECT, ~plain)
+    if color == "price":
+        return [("Все объявления", SEQ[2], plain), doubtful]
     if color == "value":
         return [(f"Дешевле оценки на {BARGAIN_PCT}% и больше", CHEAP, plain & Q(est_diff_pct__lte=-BARGAIN_PCT)),
                 (f"В пределах {BARGAIN_PCT}% от оценки", NEAR,
@@ -233,18 +235,31 @@ def _point_groups(color):
             ("Только улица", STREET, plain & Q(geo_precision="street")), doubtful]
 
 
-def _point_style(color, precision, suspect, outlier, diff):
+def _point_style(color, precision, suspect, outlier, diff, ppm2=None, deal="sale"):
     """Цвет и пометка точки: сомнительное серое при любом режиме цвета."""
     if suspect:
         return SUSPECT, "; координаты под подозрением"
     if outlier:
         return SUSPECT, "; цена похожа на ошибку"
+    if color == "price":
+        return price_color(ppm2, deal), ""
     if color != "value":
         return (EXACT if precision == "exact" else STREET), ""
     if diff is None:
         return NO_ESTIMATE, "; оценки нет"
     note = f"; {num(abs(diff))}% {'дешевле' if diff < 0 else 'дороже'} оценки"
     return (CHEAP if diff <= -BARGAIN_PCT else DEAR if diff >= BARGAIN_PCT else NEAR), note
+
+
+def short_price(price, deal):
+    """Подпись на метке карты: $105k, $1,2M, аренда — $650."""
+    if price is None:
+        return ""
+    if deal == "rent" or price < 10000:
+        return f"${num(price)}"
+    if price >= 1_000_000:
+        return f"${price / 1_000_000:.1f}M".replace(".", ",")
+    return f"${round(price / 1000)}k"
 
 
 def point_layer(filters, color):
@@ -256,12 +271,20 @@ def point_layer(filters, color):
     radius = 3 if total > 2000 else 4
     rows = (qs.order_by(F("published_at").desc(nulls_last=True), "-pk")
             .values_list("pk", "lat", "lng", "price_usd", "area", "address", "geo_precision", "geo_suspect",
-                         "is_outlier", "est_diff_pct")[:MAX_POINTS])
+                         "is_outlier", "est_diff_pct", "price_per_m2", "rooms", "district")[:MAX_POINTS])
+    deal = filters.get("deal") or "sale"
     points = []
-    for pk, lat, lng, price, area, address, precision, suspect, outlier, diff in rows:
-        fill, note = _point_style(color, precision, suspect, outlier, diff)
+    for pk, lat, lng, price, area, address, precision, suspect, outlier, diff, ppm2, rooms, district in rows:
+        fill, note = _point_style(color, precision, suspect, outlier, diff, ppm2, deal)
         tip = f"${num(price)}, {num(area)} м², {escape(address)}{note}"
-        points.append([round(lat, 5), round(lng, 5), fill, tip, f"{prefix}{pk}/", radius])
+        facts = f"{rooms}-комн., " if rooms else ""
+        est = ""
+        if diff is not None and abs(diff) >= 1:
+            est = f'<p class="pop-{"good" if diff < 0 else "bad"}">на {num(abs(diff))}% {"дешевле" if diff < 0 else "дороже"} оценки модели</p>'
+        popup = (f'<p class="pop-price">${num(price)}{" / мес" if deal == "rent" else ""}</p>'
+                 f'<p>{facts}{num(area)} м² · {num(ppm2)} $/м²</p><p class="pop-addr">{escape(address or "адрес не указан")}'
+                 f'{", " + escape(district) if district else ""}</p>{est}<a class="pop-open" href="{prefix}{pk}/">Открыть объявление</a>')
+        points.append([round(lat, 5), round(lng, 5), fill, tip, f"{prefix}{pk}/", radius, short_price(price, deal), popup])
     legend = [{"label": g[0], "color": g[1], "count": counts[f"g{i}"]} for i, g in enumerate(groups)
               if counts[f"g{i}"]]
     return {"points": points or None, "legend": legend, "total": total}
@@ -269,7 +292,7 @@ def point_layer(filters, color):
 
 def _build(filters, mode, res, color):
     has_estimates = base_qs(filters).filter(est_diff_pct__isnull=False).exists()
-    color = color if has_estimates else "precision"
+    color = color if has_estimates or color != "value" else "price"
     out = {"filters": filters, "mode": mode, "res": res, "color": color, "has_estimates": has_estimates,
            "unit": ppm2_unit(filters["deal"]), "hexes": None, "points": None, "hex_legend": [], "point_legend": [],
            "few_cells": 0, "few_color": SEQ[2], "notes": []}
@@ -303,5 +326,5 @@ def build(query):
     filters = clean_filters(query)
     mode = query.get("mode") if query.get("mode") in dict(MODES) else "hexes"
     res = int(query.get("res")) if query.get("res") in ("7", "8", "9") else 8
-    color = "value" if query.get("color") == "value" else "precision"
+    color = query.get("color") if query.get("color") in ("value", "precision") else "price"
     return cached(("page", filters, mode, res, color), lambda: _build(filters, mode, res, color))

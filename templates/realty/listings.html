@@ -2,54 +2,94 @@
 {% block title %}Объявления{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{{ total|num }} {{ total_word }} по этим условиям</h1>
-  <p class="lede">Цены предложения, а не сделок. Выбросы и сомнительные координаты в списке помечены.</p>
+  <h1>{{ total|num }} {{ total_word }}{% if f.district %} · {{ f.district.0 }}{% endif %}</h1>
+  <p class="lede">Цены в объявлениях, а не цены сделок. Отметка «дешевле / дороже оценки» — сравнение с оценкой нашей модели.</p>
 </div>
 
-{% if hex_id %}<p class="notice">Показана одна сота: <code>{{ hex_id }}</code>, без выбросов и сомнительных координат, как во всплывающем окне карты. <a href="?{{ without_hex }}">Снять отбор по соте</a></p>{% endif %}
+{% if hex_id %}<p class="notice">Показан один участок карты. <a href="?{{ without_hex }}">Показать все объявления</a></p>{% endif %}
 
-<form method="get" action="{% url 'listings' %}" class="filters list-filters">
-  {% include "realty/filter_fields.html" %}
-  <label class="field">Район
-    <select name="district"><option value="">Любой</option>{% for d in districts %}<option value="{{ d }}"{% if d == f.district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+<form method="get" action="{% url 'listings' %}" class="filters list-bar">
+  <label class="field">Сделка
+    <select name="deal">{% for v, l in choices.deals %}<option value="{{ v }}"{% if v == f.deal %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   </label>
+  <label class="field">Район
+    <select name="district"><option value="">Все районы</option>{% for d in districts %}<option value="{{ d }}"{% if d in f.district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  </label>
+  <label class="field">Тип
+    <select name="ptype"><option value="">Все</option>{% for v, l in choices.types %}<option value="{{ v }}"{% if v in f.ptype %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </label>
+  <div class="field"><span>Комнаты</span>
+    <div class="room-pills">{% for v in choices.rooms %}<label><input type="checkbox" name="rooms" value="{{ v }}"{% if v in f.rooms %} checked{% endif %}><span>{{ v }}</span></label>{% endfor %}</div>
+  </div>
+  <div class="field"><span>Цена, $</span>
+    <div class="field-row">
+      <input type="number" name="price_min" min="0" step="any" placeholder="от" aria-label="Цена от" value="{{ f.price_min|default:'' }}">
+      <input type="number" name="price_max" min="0" step="any" placeholder="до" aria-label="Цена до" value="{{ f.price_max|default:'' }}">
+    </div>
+  </div>
+  <details class="more-filters"{% if f.area_min or f.area_max or f.condition or f.material or f.not_first or f.not_last %} open{% endif %}>
+    <summary>Ещё фильтры</summary>
+    <div class="more-in">
+      <div class="field"><span>Площадь, м²</span>
+        <div class="field-row">
+          <input type="number" name="area_min" min="0" step="any" placeholder="от" aria-label="Площадь от" value="{{ f.area_min|default:'' }}">
+          <input type="number" name="area_max" min="0" step="any" placeholder="до" aria-label="Площадь до" value="{{ f.area_max|default:'' }}">
+        </div>
+      </div>
+      <label class="field">Ремонт
+        <select name="condition"><option value="">Любой</option>{% for v, l in choices.conditions %}<option value="{{ v }}"{% if v in f.condition %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </label>
+      <label class="field">Материал
+        <select name="material"><option value="">Любой</option>{% for v, l in choices.materials %}<option value="{{ v }}"{% if v in f.material %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      </label>
+      <div class="field"><span>Этаж</span>
+        <div class="checks">
+          <label><input type="checkbox" name="not_first" value="1"{% if f.not_first %} checked{% endif %}> не первый</label>
+          <label><input type="checkbox" name="not_last" value="1"{% if f.not_last %} checked{% endif %}> не последний</label>
+        </div>
+      </div>
+    </div>
+  </details>
   {% if hex_id %}<input type="hidden" name="hex" value="{{ hex_id }}">{% endif %}
   <input type="hidden" name="sort" value="{{ sort }}">
   <p class="side-actions"><button class="btn btn-main">Показать</button> <a href="{% url 'listings' %}">Сбросить</a></p>
 </form>
 
-<p class="list-links">
-  <a href="{{ csv_url }}">Скачать CSV</a> <small>(те же условия, не больше {{ csv_limit|num }} строк)</small>
-  · <a href="{% url 'map' %}?{{ query }}">Те же условия на карте</a>
-</p>
+<div class="list-tools">
+  <div class="seg">{% for s in sorts %}<a href="?{{ base_query }}&amp;sort={{ s.value }}"{% if s.on %} class="on"{% endif %}>{{ s.label }}</a>{% endfor %}</div>
+  <span class="list-links"><a href="{% url 'map' %}?{{ query }}">Показать на карте</a>{% if is_pro %} · <a href="{{ csv_url }}">Скачать CSV</a>{% endif %}</span>
+</div>
 {% include "realty/save_search.html" %}
 
-{% if not has_estimates and total %}<p class="notice">Оценок модели для этих объявлений пока нет, поэтому столбец отклонения пуст.</p>{% endif %}
-
 {% if page.object_list %}
-<div class="table-wrap"><table class="data">
-  <thead><tr>{% for h in headers %}<th{% if h.numeric %} class="num"{% endif %}>{% if h.url %}<a href="{{ h.url }}"{% if h.on %} class="on"{% endif %}>{{ h.label }}{% if h.arrow %} {{ h.arrow }}{% endif %}</a>{% else %}{{ h.label }}{% endif %}</th>{% endfor %}</tr></thead>
-  <tbody>
-    {% for p in page.object_list %}
-    <tr>
-      <td><span class="pchip" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}" title="цена за м² среди объявлений: зелёный — дешевле, красный — дороже"></span><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a>{% if p.geo_suspect %} <span class="tag tag-suspect">координаты под подозрением</span>{% endif %}{% if p.is_outlier %} <span class="tag tag-suspect">выброс цены</span>{% endif %}</td>
-      <td>{{ p.district|default:"—" }}{% if p.district_approx %} <small>приближённо</small>{% endif %}</td>
-      <td class="num">{{ p.rooms|default_if_none:"—" }}</td>
-      <td class="num">{{ p.area|num }}</td>
-      <td class="num">{% if p.floor is not None %}{{ p.floor }}{% if p.floors_total %}/{{ p.floors_total }}{% endif %}{% else %}—{% endif %}</td>
-      <td class="num">{{ p.price_usd|usd }}</td>
-      <td class="num">{{ p.price_per_m2|num }}</td>
-      <td class="num{% if p.est_diff_pct is not None %}{% if p.est_diff_pct <= -8 %} good{% elif p.est_diff_pct >= 8 %} bad{% endif %}{% endif %}">{{ p.est_diff_pct|spct }}</td>
-      <td>{{ p.get_source_display }}</td>
-      <td class="num">{{ p.published_at|date:"d.m.Y"|default:"—" }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table></div>
+<div class="cards">
+  {% for p in page.object_list %}
+  <article class="lcard">
+    <a class="lc-photo" href="{% url 'listing' p.pk %}" style="--c:{{ p.price_per_m2|price_color:p.deal_type }}">
+      {% with photo=p.photos.all.0 %}{% if photo %}<img src="{{ photo.image.url }}" alt="Фото: {{ p.address|default:'объявление' }}" loading="lazy">
+      {% else %}<span class="lc-empty"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M8 26 32 6l24 20v24a2 2 0 0 1-2 2H40V36H24v16H10a2 2 0 0 1-2-2z"/></svg><span>{% if p.rooms %}{{ p.rooms }}-комн. · {% endif %}{{ p.area|num }} м²</span><small>продавец не добавил фото</small></span>{% endif %}{% endwith %}
+    </a>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'favorite_toggle' p.pk %}" class="lc-fav">{% csrf_token %}<input type="hidden" name="next" value="{{ here }}">
+      <button title="{% if p.pk in favorite_ids %}Убрать из избранного{% else %}В избранное{% endif %}" class="{% if p.pk in favorite_ids %}on{% endif %}" aria-pressed="{% if p.pk in favorite_ids %}true{% else %}false{% endif %}">♥</button></form>
+    {% else %}
+    <a class="lc-fav" href="{% url 'signup' %}?next={{ here|urlencode }}&amp;why=favorite" title="Сохранять в избранное можно после регистрации"><button type="button" tabindex="-1">♥</button></a>
+    {% endif %}
+    <div class="lc-body">
+      <p class="lc-price">{{ p.price_usd|usd }}{% if p.deal_type == "rent" %}<small> / мес</small>{% endif %}</p>
+      <p class="lc-facts">{% if p.rooms %}{{ p.rooms }} комн. · {% endif %}{{ p.area|num }} м²{% if p.floor is not None %} · {{ p.floor }}{% if p.floors_total %}/{{ p.floors_total }}{% endif %} эт.{% endif %}</p>
+      <p class="lc-addr"><a href="{% url 'listing' p.pk %}">{{ p.address|default:"адрес не указан" }}</a></p>
+      <p class="lc-district">{{ p.district|default:"район не определён" }} · {{ p.price_per_m2|num }} $/м²</p>
+      {% if p.est_diff_pct is not None %}{% with d=p.est_diff_pct|absround %}<p class="lc-est {% if p.est_diff_pct <= -8 %}good{% elif p.est_diff_pct >= 8 %}bad{% endif %}">{% if not d %}цена как по оценке модели{% elif p.est_diff_pct < 0 %}на {{ d }}% дешевле оценки{% else %}на {{ d }}% дороже оценки{% endif %}</p>{% endwith %}{% endif %}
+      {% if p.is_outlier %}<span class="tag tag-warn">необычная цена</span>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
 <div class="pager">
-  {% if page.has_previous %}<a href="?{{ paged }}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  {% if page.has_previous %}<a class="btn" href="?{{ paged }}&amp;page={{ page.previous_page_number }}">← Назад</a>{% endif %}
   <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a href="?{{ paged }}&amp;page={{ page.next_page_number }}">Дальше</a>{% endif %}
+  {% if page.has_next %}<a class="btn" href="?{{ paged }}&amp;page={{ page.next_page_number }}">Дальше →</a>{% endif %}
 </div>
 {% else %}
 <p class="notice">По этим условиям объявлений нет. Ослабьте условия или <a href="{% url 'listings' %}">сбросьте фильтр</a>.</p>

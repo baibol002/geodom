@@ -71,7 +71,8 @@ class ChatPageTests(TestCase):
     def test_empty_chat_shows_suggestions(self):
         with mock.patch("assistant.llm.status", return_value=(False, "Ollama не отвечает.")):
             response = self.client.get(reverse("ai_chat"))
-        self.assertContains(response, "О чём можно спросить")
+        self.assertContains(response, "Здравствуйте")
+        self.assertContains(response, "chip-btn")
         self.assertContains(response, "упрощённый помощник")
 
     def test_without_ollama_simple_assistant_answers(self):
@@ -91,7 +92,7 @@ class ChatPageTests(TestCase):
 
     def test_camera_page_opens(self):
         self.assertContains(self.client.get(reverse("ai_camera")), "Включить камеру")
-        self.assertContains(self.client.get(reverse("ai")), "Аналитик цен")
+        self.assertContains(self.client.get(reverse("ai")), "Сколько стоит квартира")
 
 
 @override_settings(CLIP_MODEL="")

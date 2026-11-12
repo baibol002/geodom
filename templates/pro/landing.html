@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}GeoDom Pro{% endblock %}
+{% block content %}
+<div class="page-head pro-head">
+  <h1>{% if locked %}Этот раздел входит в GeoDom Pro{% else %}GeoDom Pro для застройщиков и аналитиков{% endif %}</h1>
+  <p class="lede">Покупателю и арендатору хватает карты, объявлений, цен по районам и помощника: они открыты всем. Pro — подробная аналитика рынка для тех, кто строит, инвестирует или изучает цены профессионально.</p>
+</div>
+
+<div class="pro-grid">
+  {% for name, label, text in sections %}
+  <div class="pro-card"><b>{{ label }}</b><span>{{ text }}</span></div>
+  {% endfor %}
+</div>
+
+<section class="block pro-cta">
+  {% if user.is_authenticated %}
+    {% if requested %}
+    <h2>Заявка отправлена</h2>
+    <p>Администратор проверит её и включит доступ. Тогда в шапке появится меню «Pro» со всеми разделами.</p>
+    {% else %}
+    <h2>Получить доступ</h2>
+    <p>Оставьте заявку: администратор включит Pro для вашего аккаунта <b>{{ user.username }}</b>.</p>
+    <form method="post">{% csrf_token %}<button class="btn btn-main">Оставить заявку на Pro</button></form>
+    {% endif %}
+  {% else %}
+    <h2>Получить доступ</h2>
+    <p>Pro подключается к аккаунту. Зарегистрируйтесь или войдите, затем оставьте заявку на этой странице.</p>
+    <p class="actions"><a class="btn btn-main" href="{% url 'signup' %}?next={% url 'pro' %}">Зарегистрироваться</a>
+      <a class="btn" href="{% url 'login' %}?next={% url 'pro' %}">Войти</a></p>
+  {% endif %}
+</section>
+{% endblock %}

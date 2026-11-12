@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import user_passes_test
 from django.core.paginator import Paginator
 from django.db.models import Count
@@ -8,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from config import access
 from warehouse import external
 from warehouse.models import FactMaterialPrice
 
@@ -34,8 +36,18 @@ def panel(request):
         "queue": ReviewItem.objects.filter(status="open").count(), "materials": FactMaterialPrice.objects.count(),
         "busy": jobs.is_running(), "last_refresh": jobs.last_run(), "last_import": staff.last_import(),
         "importing": _running_import(),
+        "pro_requests": User.objects.filter(groups__name=access.REQUEST_GROUP).order_by("date_joined"),
     }
     return render(request, "staff/panel.html", context)
+
+
+@staff_only
+@require_POST
+def pro_grant(request, pk):
+    user = get_object_or_404(User, pk=pk)
+    access.grant_pro(user)
+    messages.success(request, f"Pro включён для {user.username}.")
+    return redirect("staff")
 
 
 @staff_only

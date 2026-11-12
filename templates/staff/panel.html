@@ -24,6 +24,15 @@
   <a class="tile" href="{% url 'admin:index' %}"><b>Админка Django</b><span>Все таблицы базы: изменить цену, снять объявление, править районы и ориентиры.</span></a>
 </div>
 
+{% if pro_requests %}
+<section class="block">
+  <h2>Заявки на Pro</h2>
+  <p>Эти пользователи просят доступ к разделам для застройщиков и аналитиков.</p>
+  <ul class="plain-list">{% for u in pro_requests %}<li><b>{{ u.username }}</b> <small>зарегистрирован {{ u.date_joined|date:"d.m.Y" }}</small>
+    <form method="post" action="{% url 'staff_pro_grant' u.pk %}">{% csrf_token %}<button class="btn btn-small">Включить Pro</button></form></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
 <section class="block">
   <h2>Пересчёт витрин</h2>
   {% if busy %}<p class="notice">Идёт пересчёт, страница обновится сама.</p>{% else %}

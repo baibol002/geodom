@@ -86,3 +86,12 @@ def mln(value):
     except (TypeError, ValueError):
         return ""
     return f"{value / 1e6:.2f} млн".replace(".", ",") if value >= 1_000_000 else num(value)
+
+
+@register.filter
+def absround(value):
+    """−8.6|absround → 9: размер отклонения без знака."""
+    try:
+        return round(abs(float(value)))
+    except (TypeError, ValueError):
+        return ""

@@ -1,41 +1,71 @@
 {% extends "base.html" %}
-{% block title %}GeoDom AI{% endblock %}
+{% block title %}Помощник GeoDom AI{% endblock %}
 {% block content %}
 {% include "ai/_tabs.html" %}
-<div class="page-head">
-  <h1>GeoDom AI</h1>
-  <p class="lede">Пишите обычным текстом на русском или английском. Помощник ищет объявления в базе, оценивает цену своей моделью и по фото определяет состояние ремонта.</p>
+<div class="page-head page-head-slim">
+  <h1>Помощник GeoDom AI</h1>
+  <p class="lede">Ищет квартиры и дома в базе, оценивает цену, рассказывает о ценах районов и смотрит ремонт по фото. Пишите обычным текстом, по-русски или по-английски.</p>
 </div>
-<p class="ai-status {% if working %}ai-on{% else %}ai-off{% endif %}">{% if working %}{{ status }}{% else %}{{ status }} Пока отвечает упрощённый помощник без языковой модели: он понимает запросы о подборе жилья.{% endif %}</p>
 
-<section class="block ai-chat">
-  <div class="dialog">
+<section class="chat-shell">
+  <div class="chat-top">
+    <span class="ai-status {% if working %}ai-on{% else %}ai-off{% endif %}">{% if working %}● Помощник на связи{% else %}Языковая модель не запущена: отвечает упрощённый помощник, он понимает запросы о подборе жилья{% endif %}</span>
+    {% if history %}<form method="post">{% csrf_token %}<button class="btn btn-small" name="action" value="reset">Новый диалог</button></form>{% endif %}
+  </div>
+
+  <div class="chat-window" id="chat-window">
+    {% if not history %}
+    <div class="say say-bot"><b>GeoDom AI</b><p>Здравствуйте! Спросите о квартире, цене или районе, или приложите фото комнаты скрепкой, и я определю состояние ремонта.</p></div>
+    {% endif %}
     {% for m in history %}
     <div class="say {% if m.role == 'user' %}say-user{% else %}say-bot{% endif %}"{% if forloop.last %} id="last"{% endif %}>
       <b>{% if m.role == 'user' %}Вы{% else %}GeoDom AI{% endif %}</b>
       {% if m.text %}<p>{{ m.text|linebreaksbr }}</p>{% endif %}
       {% if m.photo %}<img class="ai-photo" src="{{ m.photo.url }}" alt="Фото пользователя">{% endif %}
       {% if m.image %}<figure class="ai-generated"><img src="{{ m.image }}" alt="Квартира после ремонта"><figcaption>сгенерировано нейросетью, это не фото настоящей квартиры</figcaption></figure>{% endif %}
-      {% for o in m.cards %}
-      <article class="option">
-        <h3><span class="pchip" style="--c:{{ o.price_per_m2|price_color:o.deal_type }}"></span><a href="{{ o.url }}">{{ o.title }}</a></h3>
-        <p class="option-facts">{% if o.district %}{{ o.district }}, {% endif %}{{ o.price_usd|usd }}, {{ o.area|num }} м²{% if o.rooms %}, комнат: {{ o.rooms }}{% endif %}</p>
-        <p class="option-est {% if o.est_diff_pct is None %}few{% elif o.est_diff_pct < 0 %}good{% else %}bad{% endif %}">{{ o.est_label }}</p>
-      </article>
-      {% endfor %}
-      {% if m.tools %}<small>использовано: {{ m.tools|join:", " }}</small>{% endif %}
-    </div>
-    {% empty %}
-    <div class="say say-bot"><b>GeoDom AI</b><p>О чём можно спросить:</p>
-      <div class="suggest">{% for s in suggestions %}<form method="post">{% csrf_token %}<input type="hidden" name="message" value="{{ s }}"><button class="chip-btn">{{ s }}</button></form>{% endfor %}</div>
+      {% if m.cards %}<div class="chat-cards">{% for o in m.cards %}
+      <a class="option" href="{{ o.url }}">
+        <span class="option-price"><span class="pchip" style="--c:{{ o.price_per_m2|price_color:o.deal_type }}"></span>{{ o.price_usd|usd }}</span>
+        <span class="option-title">{{ o.title }}</span>
+        <span class="option-facts">{% if o.district %}{{ o.district }} · {% endif %}{{ o.area|num }} м²{% if o.rooms %} · {{ o.rooms }} комн.{% endif %}</span>
+        <span class="option-est {% if o.est_diff_pct is None %}few{% elif o.est_diff_pct < 0 %}good{% else %}bad{% endif %}">{{ o.est_label }}</span>
+      </a>{% endfor %}</div>{% endif %}
     </div>
     {% endfor %}
+    {% if suggestions %}<div class="suggest">{% for s in suggestions %}<form method="post" class="js-send">{% csrf_token %}<input type="hidden" name="message" value="{{ s }}"><button class="chip-btn">{{ s }}</button></form>{% endfor %}</div>{% endif %}
+    <div class="say say-bot typing" id="typing" hidden><b>GeoDom AI</b><p><span></span><span></span><span></span></p></div>
   </div>
-  <form method="post" enctype="multipart/form-data" class="chat-form">{% csrf_token %}
-    <label class="field">Сообщение<input type="text" name="message" placeholder="Например: двушка в Джале до 80 000 $" autocomplete="off"{% if not history %} autofocus{% endif %}></label>
-    <label class="field ai-attach">Фото<input type="file" name="photo" accept="image/*"></label>
+
+  <form method="post" enctype="multipart/form-data" class="composer js-send">{% csrf_token %}
+    <label class="attach" title="Приложить фото комнаты"><input type="file" name="photo" accept="image/*" id="chat-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 8.4 14.6a2 2 0 1 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.7-5.7l-8.5 8.5a6 6 0 0 0 8.5 8.5l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr">Фото</span></label>
+    <div class="composer-in">
+      <span class="attached" id="attached" hidden></span>
+      <input type="text" name="message" placeholder="Например: двушка в Джале до 90 000 $" autocomplete="off" aria-label="Сообщение" id="chat-text">
+    </div>
     <button class="btn btn-main">Отправить</button>
   </form>
-  {% if history %}<form method="post">{% csrf_token %}<button class="linklike" name="action" value="reset">Начать новый диалог</button></form>{% endif %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var box = document.getElementById("chat-window");
+  box.scrollTop = box.scrollHeight;  // окно чата прокручивается само, страница остаётся на месте
+  document.getElementById("chat-text").focus({ preventScroll: true });
+  var photo = document.getElementById("chat-photo"), attached = document.getElementById("attached");
+  photo.addEventListener("change", function () {
+    attached.hidden = !photo.files.length;
+    attached.textContent = photo.files.length ? "📎 " + photo.files[0].name : "";
+  });
+  document.querySelectorAll("form.js-send").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      var text = form.querySelector("[name=message]"), file = form.querySelector("[type=file]");
+      if (text && !text.value.trim() && !(file && file.files.length)) { e.preventDefault(); return; }
+      document.getElementById("typing").hidden = false;
+      document.querySelectorAll("form.js-send button").forEach(function (b) { b.disabled = true; });
+      box.scrollTop = box.scrollHeight;
+    });
+  });
+})();
+</script>
 {% endblock %}

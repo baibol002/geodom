@@ -26,6 +26,7 @@ from django.utils import timezone
 
 from config import charts
 from config.charts import num
+from config.testing import ProClient
 from realty import cleaning, dedupe, geo, maps, normalize, selectors, staff, streets, validator, views
 from realty.models import (District, Favorite, GeoCache, Landmark, Property, RejectedListing, ReviewItem,
                            SavedSearch)
@@ -1547,7 +1548,7 @@ class MapDataTests(SiteCase):
         self.many(3)
         flat("suspect", geo_suspect=True)
         flat("outlier", is_outlier=True)
-        data = maps.build({"mode": "both"})
+        data = maps.build({"mode": "both", "color": "precision"})
         self.assertIn("3 объявления", data["hexes"]["features"][0]["properties"]["popup"])
         colors = [point[2] for point in data["points"]]
         self.assertEqual(colors.count(maps.SUSPECT), 2)
@@ -1557,7 +1558,7 @@ class MapDataTests(SiteCase):
 
     def test_street_has_own_color_and_link_leads_to_card(self):
         prop = flat("s", geo_precision="street")
-        point = maps.build({"mode": "points"})["points"][0]
+        point = maps.build({"mode": "points", "color": "precision"})["points"][0]
         self.assertEqual(point[2], maps.STREET)
         self.assertEqual(point[4], reverse("listing", args=[prop.pk]))
 
@@ -1586,7 +1587,7 @@ class MapDataTests(SiteCase):
     def test_value_colors_exist_only_with_estimates(self):
         self.many(3)
         data = maps.build({"color": "value", "mode": "both"})
-        self.assertEqual((data["has_estimates"], data["color"]), (False, "precision"))
+        self.assertEqual((data["has_estimates"], data["color"]), (False, "price"))
         self.assertNotContains(self.client.get(reverse("map")), "По выгодности")
         flat("cheap", est_diff_pct=-20)
         flat("dear", est_diff_pct=20)
@@ -1667,12 +1668,11 @@ class ListingsPageTests(SiteCase):
         self.assertEqual(self.rows(self.client.get(url, {"sort": "-value"})), ["b", "a", "c"])
         self.assertEqual(self.client.get(url, {"sort": "<bad>"}).context["sort"], "-date")
 
-    def test_header_link_toggles_direction_and_keeps_filters(self):
+    def test_sort_buttons_keep_filters(self):
         flat("a")
         response = self.client.get(reverse("listings"), {"sort": "price", "rooms": "2"})
-        header = next(h for h in response.context["headers"] if h["label"] == "Цена, $")
-        self.assertIn("sort=-price", header["url"])
-        self.assertIn("rooms=2", header["url"])
+        self.assertEqual([s["value"] for s in response.context["sorts"] if s["on"]], ["price"])
+        self.assertContains(response, "rooms=2&amp;sort=-price")
 
     def test_pagination_by_fifty(self):
         for i in range(51):
@@ -1692,7 +1692,7 @@ class ListingsPageTests(SiteCase):
         cell = geo.hex_cells(42.8745, 74.6102)["hex_r8"]
         response = self.client.get(reverse("listings"), {"hex": cell})
         self.assertEqual(sorted(self.rows(response)), ["h0", "h1", "h2"])
-        self.assertContains(response, "Снять отбор по соте")
+        self.assertContains(response, "Показать все объявления")
         self.assertEqual(len(self.rows(self.client.get(reverse("listings"), {"hex": "bad"}))), 5)
 
     def test_district_parameter(self):
@@ -1706,15 +1706,22 @@ class ListingsPageTests(SiteCase):
         self.assertEqual(self.rows(self.client.get(reverse("listings"))), ["sale"])
         response = self.client.get(reverse("listings"), {"deal": "rent"})
         self.assertEqual(self.rows(response), ["rent"])
-        self.assertContains(response, "$/м² в мес")
+        self.assertContains(response, "/ мес")
 
     def test_outlier_is_marked_and_no_estimates_said_in_words(self):
         flat("a", is_outlier=True)
         response = self.client.get(reverse("listings"))
-        self.assertContains(response, "выброс цены")
-        self.assertContains(response, "Оценок модели для этих объявлений пока нет")
+        self.assertContains(response, "необычная цена")
+        self.assertNotContains(response, "оценки модели</p>")
+
+    def test_csv_only_for_pro(self):
+        flat("a")
+        response = self.client.get(reverse("listings"), {"format": "csv"})
+        self.assertEqual(response["Content-Type"], "text/html; charset=utf-8")
+        self.assertNotContains(response, "Скачать CSV")
 
     def test_csv_keeps_filters_and_opens_in_excel(self):
+        self.client = ProClient()
         flat("a", rooms=1, address="=СУММ(A1)", price_usd=65000)
         flat("b", rooms=2, address="Токтогула 5")
         response = self.client.get(reverse("listings"), {"format": "csv", "rooms": "1"})
@@ -1728,6 +1735,7 @@ class ListingsPageTests(SiteCase):
         self.assertNotIn("Токтогула", response.content.decode("utf-8-sig"))
 
     def test_csv_row_limit(self):
+        self.client = ProClient()
         for i in range(3):
             flat(f"k{i}")
         with mock.patch("realty.views.CSV_LIMIT", 2):
@@ -2246,3 +2254,41 @@ class StreetLevelTests(NoNetworkCase):
         raw = lalafo.parse(payload)
         self.assertEqual(raw.address_raw, "ул. Киевская")
         self.assertEqual(validator.validate(raw, day=DAY).fields["geo_precision"], "street")
+
+
+class AccessTests(SiteCase):
+    """Посетитель видит простые разделы, Pro — аналитику, администратор — служебные страницы."""
+
+    def test_guest_sees_pro_offer_instead_of_market(self):
+        response = self.client.get(reverse("market"))
+        self.assertContains(response, "Этот раздел входит в GeoDom Pro")
+        self.assertNotContains(response, "Обзор рынка")
+        self.assertIn(reverse("login"), self.client.get(reverse("quality"))["Location"])
+
+    def test_request_and_grant_pro(self):
+        user = User.objects.create_user("builder", password="x")
+        self.client.force_login(user)
+        self.client.post(reverse("pro"))
+        self.assertContains(self.client.get(reverse("pro")), "Заявка отправлена")
+        staff_user = User.objects.create_user("boss", password="x", is_staff=True)
+        admin = Client()
+        admin.force_login(staff_user)
+        self.assertContains(admin.get(reverse("staff")), "builder")
+        admin.post(reverse("staff_pro_grant", args=[user.pk]))
+        response = self.client.get(reverse("market"))
+        self.assertNotContains(response, "Этот раздел входит в GeoDom Pro")
+        self.assertContains(self.client.get(reverse("map")), "Рынок подробно")
+
+    def test_prices_page_ranks_districts_and_links_to_listings(self):
+        for i in range(5):
+            flat(f"cheap{i}", district="Джал", price_usd=50000 + i)
+            flat(f"dear{i}", district="Центр", price_usd=150000 + i)
+        response = self.client.get(reverse("prices"))
+        names = [r["name"] for r in response.context["rows"]]
+        self.assertEqual(names, ["Джал", "Центр"])
+        self.assertContains(response, "district=%D0%94%D0%B6%D0%B0%D0%BB")
+
+    def test_guest_favorite_leads_to_signup(self):
+        flat("a")
+        response = self.client.get(reverse("listings"))
+        self.assertContains(response, "why=favorite")

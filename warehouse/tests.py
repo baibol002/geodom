@@ -21,6 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 import run as run_script
+from config.testing import ProClient, StaffClient
 from pricing.models import ModelVersion
 from realty import normalize
 from realty.models import District, Property, RejectedListing, ReviewItem
@@ -882,6 +883,8 @@ REPORTS = ["market", "quality", "models", "limits", "how"]
 
 
 class ScreensCase(LakeCase):
+    client_class = StaffClient  # экраны рынка и отчёты — раздел Pro, качество — администратора
+
     def fill(self):
         marts.dim_date(DAY)
         district_row("Бишкек", count=30, ppm2=1200.0)
@@ -995,6 +998,7 @@ class ScreenPagesTest(ScreensCase):
         self.assertIn("неполный", block["note"])
 
     def test_construction_without_series_explains_what_to_fill(self):
+        self.client = ProClient()  # подписчик Pro, не администратор
         self.fill()
         response = self.client.get(reverse("market_construction"))
         self.assertContains(response, "Цен на материалы пока нет")

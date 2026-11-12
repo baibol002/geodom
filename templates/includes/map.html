@@ -32,13 +32,34 @@
     }
   }).addTo(map);
 
-  var points = read("{{ points|default:'' }}"), bounds = [];
+  // Точка: [lat, lng, цвет, подсказка, ссылка, радиус, подпись цены, карточка]. Издалека — крупные круги,
+  // вблизи (с 15-го масштаба) — плашки с ценой, как в картографических сервисах. Щелчок открывает карточку.
+  var points = read("{{ points|default:'' }}"), bounds = [], dots = L.layerGroup(), pins = L.layerGroup();
+  var attach = function (m, p) {
+    if (p[7]) m.bindPopup(p[7], { maxWidth: 260 });
+    else if (p[4]) m.on("click", function () { window.location = p[4]; });
+  };
   (points || []).forEach(function (p) {
-    var m = L.circleMarker([p[0], p[1]], { radius: p[5] || 4, color: "#ffffff", weight: 1, fillColor: p[2], fillOpacity: 1 }).addTo(map);
-    if (p[3]) m.bindTooltip(p[3]);
-    if (p[4]) m.on("click", function () { window.location = p[4]; });
+    var r = Math.max(p[5] || 4, 7);
+    var dot = L.circleMarker([p[0], p[1]], { radius: r, color: "#ffffff", weight: 2, fillColor: p[2], fillOpacity: .95 });
+    if (p[3]) dot.bindTooltip(p[3]);
+    dot.on("mouseover", function () { dot.setStyle({ radius: r + 3 }); }).on("mouseout", function () { dot.setStyle({ radius: r }); });
+    attach(dot, p);
+    dots.addLayer(dot);
+    if (p[6]) {
+      var pin = L.marker([p[0], p[1]], { riseOnHover: true, icon: L.divIcon({ className: "price-pin", iconSize: null, iconAnchor: [0, 0],
+        html: '<span style="--c:' + p[2] + '">' + p[6] + "</span>" }) });
+      attach(pin, p);
+      pins.addLayer(pin);
+    }
     bounds.push([p[0], p[1]]);
   });
+  var layerByZoom = function () {
+    var close = map.getZoom() >= 15 && pins.getLayers().length;
+    map.removeLayer(close ? dots : pins);
+    (close ? pins : dots).addTo(map);
+  };
+  if (bounds.length) { map.on("zoomend", layerByZoom); layerByZoom(); }
   {% if fit %}if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15, animate: false });{% endif %}
   // Подложка подключается после подбора вида: иначе браузер зря грузит плитки общего вида.
   L.tileLayer("/tiles/{z}/{x}/{y}.png", { minZoom: 9, maxZoom: 19, attribution: "© участники OpenStreetMap" }).addTo(map);

@@ -3,9 +3,11 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from assistant.vision import LABELS
+from config import access
 
 from . import user_listings
 from .models import Property
@@ -15,9 +17,21 @@ def signup(request):
     form = UserCreationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         login(request, form.save())
-        messages.success(request, "Готово, вы вошли. Теперь можно выставить объявление.")
-        return redirect("my_listings")
-    return render(request, "registration/signup.html", {"form": form})
+        messages.success(request, "Готово, вы вошли: теперь можно сохранять объявления в избранное и выставлять свои.")
+        target = request.POST.get("next") or ""
+        return redirect(target if target.startswith("/") and not target.startswith("//") else "my_listings")
+    return render(request, "registration/signup.html", {"form": form, "next": request.GET.get("next", ""), "why": request.GET.get("why", "")})
+
+
+def pro(request):
+    """Что даёт подписка Pro. Зарегистрированный пользователь оставляет заявку, администратор её включает."""
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect(f"{reverse('signup')}?next={reverse('pro')}")
+        access.request_pro(request.user)
+        messages.success(request, "Заявка отправлена. Администратор включит Pro, и разделы появятся в меню «Pro».")
+        return redirect("pro")
+    return render(request, "pro/landing.html", {"sections": access.PRO_SECTIONS, "requested": access.requested_pro(request.user)})
 
 
 @login_required

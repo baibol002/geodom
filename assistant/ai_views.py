@@ -8,14 +8,57 @@ from . import dialog, llm, tools, vision
 from .api import ChatThrottle
 from .models import AiChat, AiMessage
 
-SUGGESTIONS = [
-    "Найди двушку в Джале до 80 000 $",
-    "Сколько стоит квартира 65 м² в центре, 3 комнаты?",
-    "Сниму однокомнатную квартиру до 400 $ в месяц",
-    "Find a 3-room flat in Asanbai under $120,000",
-    "Приложите фото комнаты: определю состояние ремонта или покажу, как она будет выглядеть после ремонта",
-]
 MAX_PHOTOS = 5
+
+
+def _round(value, step):
+    return int(round(value / step) * step)
+
+
+def starter_suggestions():
+    """Примеры для пустого чата из самой базы: районы, где больше всего объявлений, и их настоящие цены."""
+    from django.conf import settings
+    from django.core.cache import cache
+    from django.db.models import Count
+
+    from realty import selectors
+
+    def load():
+        sale = selectors.base_qs({"deal": "sale", "ptype": "apartment", "clean": "1"}).exclude(district="")
+        top = [d for d, _ in sale.values_list("district").annotate(n=Count("id")).order_by("-n")[:3]]
+        if not top:
+            return ["Найди двушку до 90 000 $", "Сколько стоит квартира 60 м²?", f"Какие цены в {settings.CITY_NAME}е?"]
+        twos = sorted(sale.filter(district=top[0], rooms=2).values_list("price_usd", flat=True))
+        budget = _round(twos[len(twos) // 2], 5000) if twos else 90000
+        rent = sorted(selectors.base_qs({"deal": "rent", "ptype": "apartment", "rooms": ["1"], "clean": "1"}).values_list("price_usd", flat=True))
+        out = [f"Найди двушку в районе {top[0]} до {budget:,} $".replace(",", " "),
+               f"Сколько стоит квартира 60 м² в районе {top[-1]}?"]
+        if rent:
+            out.append(f"Сниму однушку до {_round(rent[len(rent) // 2], 50)} $ в месяц")
+        out.append(f"Какие цены в районе {top[1] if len(top) > 1 else top[0]} и что будет через полгода?")
+        return out
+    return cache.get_or_set("chat:starters", load, 600)
+
+
+def followups(message):
+    """Что спросить дальше — по тому, что помощник только что сделал."""
+    if message is None or message.role != "assistant":
+        return []
+    tools_used, cards = set(message.tools or []), message.cards or []
+    district = next((c.get("district") for c in cards if c.get("district")), "")
+    where = f" в районе {district}" if district else " в этом районе"
+    if "search_listings" in tools_used and cards:
+        return ["Оцени первый вариант", "Покажи подешевле", "Только не первый этаж", f"Какие цены{where}?"]
+    if "search_listings" in tools_used:
+        return ["Подними бюджет на 10%", "Ищи в любом районе", "А если снять, а не купить?"]
+    if "estimate_price" in tools_used:
+        return ["Найди похожие объявления", f"Какой прогноз цен{where}?"]
+    if "market_stats" in tools_used:
+        return ["Найди двушку в этом районе", "А где дешевле?", "Сколько стоит аренда там же?"]
+    if "analyze_photo" in tools_used:
+        from django.conf import settings
+        return ["Покажи, как будет после ремонта"] if settings.HEAVY_AI else []
+    return []
 
 
 def _chat(request, create=False):
@@ -73,8 +116,9 @@ def ai_chat(request):
         return redirect(reverse("ai_chat") + "#last")
     chat = _chat(request)
     history = list(chat.messages.all()) if chat else []
+    chips = followups(history[-1]) if history else starter_suggestions()
     return render(request, "ai/chat.html", {"history": history, "working": working, "status": status,
-                                            "suggestions": SUGGESTIONS, "tab": "chat"})
+                                            "suggestions": chips, "tab": "chat"})
 
 
 def camera(request):

@@ -1,10 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Оценка цены{% endblock %}
 {% block content %}
-{% include "ai/_tabs.html" %}
 <div class="page-head">
-  <h1>Оценка цены объекта по объявлениям рынка</h1>
-  <p class="lede">Укажите параметры и точку на карте: модель назовёт цену за м², общую цену и интервал, в который такие объекты попадают примерно в 8 случаях из 10. Это оценка модели, не гарантия цены.</p>
+  <h1>Сколько стоит квартира или дом</h1>
+  <p class="lede">Заполните параметры и поставьте точку на карте: наша модель, обученная на объявлениях Бишкека, назовёт цену и диапазон, в который попадают похожие объекты. Это оценка, а не гарантия цены.</p>
 </div>
 
 {% if problem %}<p class="notice notice-warn">{{ problem }}</p>{% endif %}
@@ -25,9 +24,12 @@
       {% else %}<span class="v few">цена не указана</span><span class="n">укажите её в форме</span>{% endif %}
     </div>
   </div>
-  {% include "includes/chart.html" with title=chart.title svg=chart.svg source="вклад признаков модели, значения SHAP" columns=chart_columns rows=chart.rows %}
-  <p class="note">Район точки: {% if result.district %}{{ result.district }}{% else %}не определён{% endif %}. Версия модели: {{ result.version }}.</p>
-  {% include "includes/explain.html" with what="На сколько процентов каждый признак сдвигает эту оценку от среднего уровня модели: красные столбцы поднимают цену, синие опускают." how="Модель LightGBM раскладывает свой ответ на вклады признаков (значения SHAP). Вклады считаются в логарифме цены, поэтому они перемножаются, а не складываются." why="Видно, из чего сложилась цена: можно проверить, что оценка держится на ремонте и месте, а не на случайности." %}
+  <p class="note">Район точки: {% if result.district %}{{ result.district }}{% else %}не определён{% endif %}.</p>
+  <details class="why-price">
+    <summary>Почему такая цена</summary>
+    <p class="note">Красные столбцы — то, что поднимает цену этой квартиры, синие — то, что опускает, в процентах от средней цены.</p>
+    {% include "includes/chart.html" with title=chart.title svg=chart.svg columns=chart_columns rows=chart.rows %}
+  </details>
 </section>
 {% endif %}
 
@@ -38,25 +40,16 @@
       {% csrf_token %}
       {% if form.non_field_errors %}<p class="notice notice-warn">{{ form.non_field_errors.0 }}</p>{% endif %}
       {% for field in form %}
-      <label class="field"><span>{{ field.label }}</span>{{ field }}{% for e in field.errors %}<span class="bad">{{ e }}</span>{% endfor %}</label>
+      {% if field.name == "lat" or field.name == "lng" %}{{ field.as_hidden }}{% for e in field.errors %}<span class="bad wide">{{ e }}</span>{% endfor %}
+      {% else %}<label class="field"><span>{{ field.label }}</span>{{ field }}{% for e in field.errors %}<span class="bad">{{ e }}</span>{% endfor %}</label>{% endif %}
       {% endfor %}
-      <p class="note wide">Широта и долгота заполняются щелчком по карте.</p>
+      <p class="note wide">📍 Щёлкните по карте справа там, где стоит дом: от места цена зависит сильнее всего.</p>
       <p class="wide"><button class="btn btn-main">Оценить</button></p>
     </form>
     <div class="map-inline" id="pick-map"></div>
   </div>
 </section>
 
-<section class="block">
-  <h2>Тренд и сравнение районов</h2>
-  <form method="get" class="actions"><label class="field">Район
-    <select name="district">{% for d in districts %}<option value="{{ d }}"{% if d == district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
-    <button class="btn">Показать</button></form>
-  {% if preliminary %}<p class="notice notice-warn">Ряд предварительный: он восстановлен по датам публикации объявлений, ежедневных снимков пока мало.</p>{% endif %}
-  <div class="columns">
-    <div>{% include "includes/chart.html" with title="Как менялась цена за м² в районе" svg=trend source="витрина fact_monthly_price" %}</div>
-    <div>{% include "includes/chart.html" with title="Где дороже, где дешевле" svg=compare source="активные объявления продажи, районы от 5 объявлений" %}</div>
-  </div>
-</section>
+<p class="note">Хотите сравнить районы? <a href="{% url 'prices' %}">Цены по районам</a> показывают типичную цену в каждом районе.</p>
 {% include "includes/map.html" with map_id="pick-map" pick=1 pick_lat="id_lat" pick_lng="id_lng" %}
 {% endblock %}
